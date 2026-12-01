@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Mirror } from '@/components/mirror';
@@ -19,7 +19,8 @@ export default function CharacterScreen() {
   const first = !playerId;
 
   const done = async () => {
-    await setPlayer(picked);
+    try { await setPlayer(picked); }
+    catch { Alert.alert('캐릭터를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
     if (first) router.replace('/');
     else router.back();
   };

@@ -78,9 +78,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveConsent = useCallback(async (next: Consent | null) => {
-    setConsentState(next);
     if (next) await AsyncStorage.setItem(KEY_CONSENT, JSON.stringify(next));
     else await AsyncStorage.removeItem(KEY_CONSENT);
+    setConsentState(next);
   }, []);
 
   const value = useMemo<Ctx>(
@@ -90,8 +90,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       consent,
       cards,
       setPlayer: async (id) => {
-        setPlayerId(id);
         await AsyncStorage.setItem(KEY_PLAYER, id);
+        setPlayerId(id);
       },
       agree: (save) => saveConsent({ version: CONSENT_VERSION, saveCards: save, agreedAt: new Date().toISOString() }),
       setSaveCards: async (save) => {

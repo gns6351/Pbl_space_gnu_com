@@ -17,8 +17,8 @@ import { HAND } from '@/theme/fonts';
 export default function MirrorReflectScreen() {
   const { s, set } = useSession();
   const { playerId } = useProfile();
-  const pulse = useRef(new Animated.Value(0.7)).current;
-  const rid = useRef(newRequestId()).current; // 다시 시도해도 같은 요청 번호 (FR-12)
+  const [pulse] = useState(() => new Animated.Value(0.7));
+  const [rid] = useState(newRequestId); // 다시 시도해도 같은 요청 번호 (FR-12)
   const started = useRef(false);
   const alive = useRef(true);
   const [failed, setFailed] = useState('');
@@ -72,7 +72,7 @@ export default function MirrorReflectScreen() {
         ) : (
           <>
             <Waiting text="거울이 그 말을 비추고 있어요" />
-            <Text style={styles.said} numberOfLines={3}>"{s.highlight}"</Text>
+            <Text style={styles.said} numberOfLines={3}>“{s.highlight}”</Text>
             <Text style={styles.hint}>돌아올 말을 만드는 데 최대 20초 걸려요</Text>
           </>
         )}

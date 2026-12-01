@@ -65,15 +65,17 @@ export function errorMessage(e: unknown): string {
 // ---------- 기기 ID, 요청 번호 ----------
 // 기기마다 한 번 만들어 저장해 두는 익명 ID (서버의 playerId). 내 캐릭터 번호와는 다르다
 const KEY_DEVICE = 'mirror.deviceId';
-let deviceId: string | null = null;
+let deviceId: Promise<string> | null = null;
 const randomPart = () => Math.random().toString(36).slice(2, 10);
 
 async function getDeviceId(): Promise<string> {
-    if (deviceId) return deviceId;
-    const saved = await AsyncStorage.getItem(KEY_DEVICE);
-    
-    deviceId = saved ?? `d-${Date.now().toString(36)}-${randomPart()}`;
-    if (!saved) await AsyncStorage.setItem(KEY_DEVICE, deviceId);
+    deviceId ??= (async () => {
+        const saved = await AsyncStorage.getItem(KEY_DEVICE);
+        if (saved) return saved;
+        const id = `d-${Date.now().toString(36)}-${randomPart()}`;
+        await AsyncStorage.setItem(KEY_DEVICE, id);
+        return id;
+    })().catch(error => { deviceId = null; throw error; });
     return deviceId;
 }
 
@@ -94,7 +96,7 @@ async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, b
         });
 
         if (res.status === 204) return {} as T;
-        const data = await res.json().catch(() => ({}));
+        const data = res.ok ? await res.json() : await res.json().catch(() => ({}));
         if (!res.ok) throw new GameError(res.status, data.error ?? '', data.code, data.retryable === true);
         return data as T;
 

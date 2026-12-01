@@ -61,7 +61,7 @@ export function judgeCheck(raw) {
   const p = parse(raw);
   if (!p) return { valid: false, error: 'JSON_PARSE' };
   if (typeof p.reversal !== 'boolean' || typeof p.addition !== 'boolean') return { valid: false, error: 'SCHEMA' };
-  if ('forcing' in p && typeof p.forcing !== 'boolean') return { valid: false, error: 'SCHEMA' };
+  if (typeof p.forcing !== 'boolean' || typeof p.note !== 'string') return { valid: false, error: 'SCHEMA' };
   return { valid: true, reversal: p.reversal, addition: p.addition, forcing: p.forcing === true, note: typeof p.note === 'string' ? p.note.slice(0, 300) : '' };
 }
 

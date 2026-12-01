@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Caution } from '@/components/caution';
@@ -19,7 +19,8 @@ export default function ConsentScreen() {
   const [save, setSave] = useState(false);
 
   const next = async () => {
-    await agree(save);
+    try { await agree(save); }
+    catch { Alert.alert('동의를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
     set({ saveConsent: save });
     router.replace('/worry');
   };

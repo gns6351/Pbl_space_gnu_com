@@ -39,6 +39,7 @@ export default function MirrorCompareScreen() {
     setSending(true);
     setError('');
     try {
+      if (!failed && !text.trim()) { setError('받아들일 문장을 입력해 주세요.'); return; }
       const edited = !failed && text.trim() !== s.returned ? text.trim() : undefined;
       const v = await game.decision(s.game.id, VERDICT[decision], edited, decisionRid);
       if (v.stage === 'help') {
@@ -53,7 +54,7 @@ export default function MirrorCompareScreen() {
         return;
       }
       set({ game: v, decision: choice.key, returned: stored.aiDraft === null ? null : stored.final });
-      router.push('/closing');
+      router.replace('/closing');
     } catch (e) {
       setError(errorMessage(e));
     } finally {

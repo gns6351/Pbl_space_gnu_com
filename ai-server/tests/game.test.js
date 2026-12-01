@@ -617,3 +617,11 @@ test('같은 플레이어의 동시 카드 저장과 삭제가 다른 카드를 
     assert.deepEqual((await store.cards(P)).map(c => c.id).sort(), ['b', 'c']);
   } finally { await t.close(); }
 });
+
+test('거울 의미 점검의 필수 판정이 빠지면 통과하지 않는다', async () => {
+  const { judgeCheck } = await import('../src/game/judges.js');
+  const check = { reversal: false, addition: false, forcing: false, note: '' };
+  assert.equal(judgeCheck(JSON.stringify(check)).valid, true);
+  delete check.forcing;
+  assert.equal(judgeCheck(JSON.stringify(check)).valid, false);
+});

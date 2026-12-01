@@ -21,6 +21,9 @@ jobs:
           cache: npm
           cache-dependency-path: ai-server/package-lock.json
       - run: npm ci
+      - run: npm run sim -- --games 30
+        env:
+          LLM_MODE: mock
       - run: npm test   # 모의 AI로 실행(API 키 불필요)
 
   app:
@@ -38,3 +41,6 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npx expo install eslint eslint-config-expo --dev
+      - run: npm run lint
+      - run: npx expo export --platform android
