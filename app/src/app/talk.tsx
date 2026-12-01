@@ -69,7 +69,7 @@ export default function TalkScreen() {
     }
   };
 
-  const pick = (c: { id: string; text: string }) => request({ input: { choiceId: c.id }, text: C.text, rid: newRequestId() });
+  const pick = (c: { id: string; text: string }) => request({ input: { choiceId: c.id }, text: c.text, rid: newRequestId() });
   const sendText = () => {
     const text = draft.trim();
 

@@ -31,7 +31,7 @@ export default function WorryScreen() {
 
   const trimmed = text.trim();
   const tooShort = mode === 'write' && trimmed.length > 0 && trimmed.length < 5;
-  const valid = mode === 'example' ? !!picked : trimmed.length <= 300;
+  const valid = mode === 'example' ? !!picked : trimmed.length >= 5 && trimmed.length <= 300;
   const worry = mode === 'example' ? picked ?? '' : trimmed;
 
   const next = async () => {
