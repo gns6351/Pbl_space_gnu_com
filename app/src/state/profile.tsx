@@ -17,7 +17,7 @@ export type Consent = {
 };
 
 // 동의 화면의 고지 내용(수집 목적·전송·보관·삭제)을 바꾸면 이 숫자를 올린다.
-export const CONSENT_VERSION = 2; // 2: 보관 기간·삭제 방법 문구를 실제 동작에 맞춤
+export const CONSENT_VERSION = 3; // 판별 서버 저장 선택과 보관 안내
 
 const KEY_PLAYER = 'mirror.playerId';
 const KEY_CARDS = 'mirror.cards';

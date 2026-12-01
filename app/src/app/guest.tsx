@@ -20,6 +20,7 @@ export default function GuestScreen() {
   const { playerId } = useProfile();
   const mine = guestIdOfPlayer(playerId); // 내 캐릭터와 같은 손님은 나오지 않게
   const [busy, setBusy] = useState<'reroll' | 'start' | null>(null);
+  const [failedAction, setFailedAction] = useState<'reroll' | 'start'>('start');
   const [error, setError] = useState('');
   const rids = useRef({ reroll: newRequestId(), start: newRequestId() }); // 다시 시도할 때 같은 요청 번호 (FR-12)
 
@@ -36,6 +37,7 @@ export default function GuestScreen() {
   const reroll = async () => {
     if (busy) return;
     setBusy('reroll');
+    setFailedAction('reroll');
     setError('');
 
     try{
@@ -52,6 +54,7 @@ export default function GuestScreen() {
   const start = async () => {
     if (busy) return;
     setBusy('start');
+    setFailedAction('start');
     setError('');
     try {
       const v = await game.start(id, rids.current.start);
@@ -74,7 +77,7 @@ export default function GuestScreen() {
         ) : (
           <>
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            <PrimaryButton label={error ? '다시 시도하기' : '상담 시작하기'} onPress={start} disabled={busy != null} />
+            <PrimaryButton label={error ? '다시 시도하기' : '상담 시작하기'} onPress={error && failedAction === 'reroll' ? reroll : start} disabled={busy != null} />
           </>
         )
       }>

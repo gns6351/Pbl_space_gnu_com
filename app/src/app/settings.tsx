@@ -19,7 +19,7 @@ function formatDate(iso: string) {
 
 // 설정: 내 캐릭터, 동의 상태 변경·철회, 보관한 카드 전체 삭제 (FR-01, FR-11, FR-13, FR-14)
 export default function SettingsScreen() {
-  const { playerId, consent, setSaveCards, withdraw, cards, clearCards } = useProfile();
+  const { playerId, consent, setSaveCards, withdraw, cards, clearCards, removeCard } = useProfile();
   const [confirm, setConfirm] = useState<'withdraw' | 'clear' | null>(null);
 
   const [records, setRecords] = useState<SavedSession[] | null>(null);
@@ -28,7 +28,7 @@ export default function SettingsScreen() {
     if (working) return;
     setWorking(true);
     try {
-      if (id) await deleteSession(id);
+      if (id) { await deleteSession(id); await removeCard(id); }
       setRecords((await listSavedSessions()).sessions);
     } catch (error) { Alert.alert('서버 기록을 확인하지 못했어요', errorMessage(error)); }
     finally { setWorking(false); }
@@ -100,7 +100,7 @@ export default function SettingsScreen() {
           <SecondaryButton label="보관한 카드 모두 삭제" tone="danger" disabled={cards.length === 0} onPress={() => setConfirm('clear')} />
         )}
       </Section>
-      <Section title="이전 버전의 서버 기록">
+      <Section title="서버에 보관한 상담">
         <SecondaryButton label="이 기기로 저장한 상담 조회" disabled={working} onPress={() => serverRecords()} />
         {records?.length === 0 && <Text style={styles.body}>저장된 서버 기록이 없어요.</Text>}
         {records?.map((record) => (

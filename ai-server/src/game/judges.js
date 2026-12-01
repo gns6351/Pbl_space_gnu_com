@@ -33,6 +33,7 @@ export function makeJudgeTurn(safety, choiceCount) {
   return (raw) => {
     const p = parse(raw);
     if (!p) return { valid: false, error: 'JSON_PARSE' };
+    if (p.player_risk === true) return { valid: true, playerRisk: true };
     if (!str(p.reply, 300)) return { valid: false, error: 'REPLY' };
     if (typeof p.player_risk !== 'boolean') return { valid: false, error: 'RISK_FIELD' };
     const choices = choiceCount ? choicesOk(p.choices, { min: 2, max: 3 }) : [];

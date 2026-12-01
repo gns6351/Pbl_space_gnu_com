@@ -410,7 +410,9 @@ test('FR-01: 끝난 미동의 세션은 잠시 뒤 메모리에서도 지움, �
     await t.post(`/api/game/sessions/${a.id}/quit`, { requestId: rid() });
     await t.post(`/api/game/sessions/${b.id}/quit`, { requestId: rid() });
     const st = t.app.locals.game.store;
-    st.sweep(Date.now() + 11 * 60_000);
+    const ended = await st.get(a.id);
+    ended._touched = Date.now() + 9 * 60_000;
+    st.sweep(ended._expiresAt);
     assert.equal((await t.get(`/api/game/sessions/${a.id}`)).status, 404);
     assert.equal((await t.get(`/api/game/sessions/${b.id}`)).body.stage, 'quit');
   } finally { await t.close(); }
@@ -597,4 +599,21 @@ test('NFR-05: 앱 고정 문구의 금지 표현 검사', () => {
     const source = fs.readFileSync(path.join(root, name), 'utf8');
     for (const word of banned) assert.ok(!source.includes(word), name + ': ' + word);
   }
+});
+
+test('위험 신호는 잘못된 선택지보다 우선하고 다시 생성하지 않는다', async () => {
+  const { makeJudgeTurn } = await import('../src/game/judges.js');
+  const result = makeJudgeTurn({}, 3)(JSON.stringify({ player_risk: true, choices: [] }));
+  assert.equal(result.valid, true);
+  assert.equal(result.playerRisk, true);
+});
+
+test('같은 플레이어의 동시 카드 저장과 삭제가 다른 카드를 보존한다', async () => {
+  const t = await boot();
+  try {
+    const store = t.app.locals.game.store;
+    await Promise.all(['a', 'b'].map(id => store.addCard({ id, playerId: P })));
+    await Promise.all([store.removeCard(P, 'a'), store.addCard({ id: 'c', playerId: P })]);
+    assert.deepEqual((await store.cards(P)).map(c => c.id).sort(), ['b', 'c']);
+  } finally { await t.close(); }
 });

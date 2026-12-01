@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage, game, GameError, newRequestId, View as GameView } from '@/api/game';
+import { Check } from '@/components/consent-notice';
+import { useProfile } from '@/state/profile';
 import { PrimaryButton } from '@/components/buttons';
 import { CrayonFrame, plain } from '@/components/crayon';
 import { Screen } from '@/components/screen';
@@ -22,7 +24,9 @@ type Mode = 'write' | 'example';
 
 // 02 접수 · 걱정 입력 (FR-02: 5~300자 또는 예시 3종)
 export default function WorryScreen() {
-  const { s, set } = useSession();
+  const { set } = useSession();
+  const { consent } = useProfile();
+  const [storeDialogue, setStoreDialogue] = useState(false);
   const [mode, setMode] = useState<Mode>('write');
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
@@ -39,7 +43,8 @@ export default function WorryScreen() {
   const attempt = useRef<{ id: string | null; createRid: string; worryRid: string; worry: string } | null>(null);
 
   const next = async () => {
-    if (sending) return;
+    if (sending || !valid) return;
+    if (!consent) { router.replace('/consent'); return; }
     setSending(true);
     setError('');
 
@@ -49,14 +54,14 @@ export default function WorryScreen() {
 
     const go = (v: GameView) => {
       attempt.current = null;
-      set({ worry, game: v, guestId: null, pickedHighlightId: null });
+      set({ worry: v.worry ?? worry, game: v, guestId: null, pickedHighlightId: null });
       // 위험이 감지되면 도움 안내로, 아니면 손님 맞이로
       router.push(v.stage === 'help' ? '/safety' : '/guest');
     };
 
     try{
-      // 1) 새 판을 만든다. 서버에는 대화를 저장하지 않는다(store: false). 카드는 동의한 경우 이 폰에만 저장한다
-      if (!a.id) a.id = (await game.create(false, a.createRid)).id;
+      // 이 판에서 명시적으로 선택한 경우에만 서버에 저장한다.
+      if (!a.id) a.id = (await game.create(storeDialogue, a.createRid)).id;
       // 2) 걱정을 내보낸다. 서버가 위험 여부를 보고, 손님을 만든다.
       go(await game.worry(a.id, worry, a.worryRid));
     } catch (e) {
@@ -91,6 +96,11 @@ export default function WorryScreen() {
         <Text style={styles.body}>털어놓은 고민을 닮은 손님이 상담소를 찾아올 거예요.</Text>
       </View>
 
+      {attempt.current || sending ? (
+        <Text style={styles.body}>{storeDialogue ? '이번 대화 서버 저장에 동의했어요.' : '이번 대화는 서버 파일에 저장하지 않아요.'}</Text>
+      ) : (
+        <Check checked={storeDialogue} onToggle={() => setStoreDialogue(!storeDialogue)} label="(선택) 이번 대화와 반환 카드를 서버에 30일 보관할게요" />
+      )}
       <Segmented<Mode>
         options={[
           { key: 'write', label: '직접 쓰기' },
