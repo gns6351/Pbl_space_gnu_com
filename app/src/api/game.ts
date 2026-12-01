@@ -111,7 +111,7 @@ const post = (path: string, body: object, rid = newRequestId()) => call('POST', 
 
 // 화면에서 부를 함수들. rid를 넘기면 그 번호로 다시 보낸다 (다시 시도할 때)
 export const game = {
-    /** 새 판 만들기 (FR-01). store: 대화 저장 동의 */
+    /** 새 판 만들기 (FR-01). store: 서버에 대화를 저장할지. 앱은 항상 false로 보낸다(카드는 기기에만 저장) */
     create: async (store: boolean, rid?: string) => post('/sessions', { playerId: await getDeviceId(), consent: true, store }, rid),
     /** 걱정 보내기 → 손님 생성 또는 도움 안내 */
     worry: (id: string, worry: string, rid?: string) => post(`/sessions/${id}/worry`, { worry }, rid),

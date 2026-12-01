@@ -8,8 +8,8 @@ import { CRAYON, HAND } from '@/theme/fonts';
 const ITEMS = [
   { label: '수집 목적', value: '대화 진행과 돌려줄 문장 만들기' },
   { label: '외부 AI 전송', value: '걱정과 대화가 Google Gemini로 전송' },
-  { label: '보관 기간', value: '[보관 기간 입력]' },
-  { label: '삭제 방법', value: '마무리 화면·설정에서 언제든 삭제' },
+  { label: '보관 기간', value: '서버에는 저장하지 않음(상담이 끝나면 10분 안에, 중단하면 2시간 안에 삭제). 카드는 저장에 동의한 경우 이 폰에만 보관' },
+  { label: '삭제 방법', value: '이번 상담은 마무리 화면에서, 카드는 보관함·설정에서 언제든 삭제' },
 ];
 
 // 주의 카드(Caution)와 같은 모양에 하늘색 테두리. 노란색 주의 카드와 구분된다.

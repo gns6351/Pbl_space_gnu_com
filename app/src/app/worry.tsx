@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { errorMessage, game } from '@/api/game';
+import { errorMessage, game, GameError, newRequestId, View as GameView } from '@/api/game';
 import { PrimaryButton } from '@/components/buttons';
 import { CrayonFrame, plain } from '@/components/crayon';
 import { Screen } from '@/components/screen';
@@ -34,20 +34,38 @@ export default function WorryScreen() {
   const valid = mode === 'example' ? !!picked : trimmed.length >= 5 && trimmed.length <= 300;
   const worry = mode === 'example' ? picked ?? '' : trimmed;
 
+  // 다시 시도할 때 같은 판과 같은 요청 번호를 쓴다 (FR-12). 걱정을 고치면 걱정 요청 번호만 새로 만든다
+  const attempt = useRef<{ id: string | null; createRid: string; worryRid: string; worry: string } | null>(null);
+
   const next = async () => {
     if (sending) return;
     setSending(true);
     setError('');
 
-    try{
-      // 1) 새 판을 만든다. 걱정을 바꿔 다시 와도 새 판으로 시작한다.
-      const created = await game.create(s.saveConsent);
-      // 2) 걱정을 내보낸다. 서버가 위험 여부를 보고, 손님을 만든다.
-      const v = await game.worry(created.id, worry);
+    let a = attempt.current;
+    if (!a) a = attempt.current = { id: null, createRid: newRequestId(), worryRid: newRequestId(), worry };
+    else if (a.worry !== worry) Object.assign(a, { worry, worryRid: newRequestId() });
+
+    const go = (v: GameView) => {
+      attempt.current = null;
       set({ worry, game: v, guestId: null, pickedHighlightId: null });
       // 위험이 감지되면 도움 안내로, 아니면 손님 맞이로
       router.push(v.stage === 'help' ? '/safety' : '/guest');
+    };
+
+    try{
+      // 1) 새 판을 만든다. 서버에는 대화를 저장하지 않는다(store: false). 카드는 동의한 경우 이 폰에만 저장한다
+      if (!a.id) a.id = (await game.create(false, a.createRid)).id;
+      // 2) 걱정을 내보낸다. 서버가 위험 여부를 보고, 손님을 만든다.
+      go(await game.worry(a.id, worry, a.worryRid));
     } catch (e) {
+      // 앞선 요청이 이미 처리됐으면(응답만 못 받았으면) 지금 상태를 받아 이어 간다
+      if (e instanceof GameError && e.code === 'WRONG_STAGE' && a.id) {
+        try {
+          const v = await game.get(a.id);
+          if (v.stage === 'guest' || v.stage === 'help') return go(v);
+        } catch {}
+      }
       setError(errorMessage(e));
     } finally {
       setSending(false);
