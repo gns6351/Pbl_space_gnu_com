@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // 지훈님 AI 서버(ai-server)와 주고받는 부분. 문서: ai-server/docs/api.md
-// 서버 주소는 app/.env 의 EXPO_PUBLIC_API_URL (에뮬레이터: http://10.0.2.2:3000/api/game)
+// 서버 주소는 EXPO_PUBLIC_API_URL. 개발: app/.env (에뮬레이터: http://10.0.2.2:3000/api/game), APK: EAS 환경 변수 (README)
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? '';
 
 // 이 시간 안에 응답이 없으면 실패로 본다 (ms). 거울 장면은 서버가 20초 안에 끝낸다
@@ -56,6 +56,7 @@ export class GameError extends Error {
 /** 실패를 화면에 보여 줄 짧은 안내로 바꾼다 */
 export function errorMessage(e: unknown): string {
     if (!(e instanceof GameError)) return '연결이 잠깐 끊겼어요. 다시 시도해 주세요.';
+    if (e.code === 'NO_SERVER') return '서버 주소가 설정되지 않은 앱이에요. 빌드할 때 EXPO_PUBLIC_API_URL을 넣어 주세요.';
     if (e.code === 'TIMEOUT') return '응답이 평소보다 오래 걸리고 있어요. 다시 시도해 주세요.';
     if (e.status === 0) return '상담소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
     if (e.code === 'AI_RETRY') return '손님이 잠깐 생각에 잠겼어요. 다시 시도해 주세요.';
@@ -84,6 +85,8 @@ export const newRequestId = () => `r-${Date.now().toString(36)}-${randomPart()}`
 
 // ---------- 서버 호출 ----------
 async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<T> {
+    // 주소 없이 빌드한 앱이면 '연결 실패' 대신 원인을 알려 준다
+    if (!BASE) throw new GameError(0, '', 'NO_SERVER');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 

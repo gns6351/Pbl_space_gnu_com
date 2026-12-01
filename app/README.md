@@ -19,6 +19,34 @@
    ```
    웹(`w`)은 서버가 막고 있어 연결되지 않습니다.
 
+## APK 만들기 (EAS Build)
+
+폰에 설치할 APK는 Expo 서버에서 빌드합니다. PC에 Android Studio가 없어도 됩니다. 설정은 `eas.json`의 `preview`에 있습니다. 패키지 이름은 `kr.ac.gnu.mirrorcounsel`입니다.
+
+1. 처음 한 번만 합니다. 무료 Expo 계정이 필요합니다.
+   ```bash
+   cd app
+   npm install -g eas-cli
+   eas login
+   eas init        # 이 프로젝트를 Expo 계정에 연결 (app.json에 projectId가 추가됨 → 커밋)
+   ```
+2. 서버 주소를 EAS에 저장합니다. 빌드할 때 앱 안에 **고정**되므로, 주소가 바뀌면 다시 빌드해야 합니다. `app/.env`는 빌드에 올라가지 않습니다.
+   ```bash
+   eas env:set --environment preview --name EXPO_PUBLIC_API_URL --value http://192.168.0.10:3000/api/game --visibility plaintext
+   # 주소를 바꿀 때도 같은 명령에 새 주소를 넣고 다시 빌드합니다
+   ```
+   - 같은 와이파이의 PC 서버: `http://<PC의 와이파이 IP>:3000/api/game`. PC IP가 바뀌면 다시 빌드합니다.
+   - 배포한 서버: `https://<서버 주소>/api/game`
+   - `10.0.2.2`는 에뮬레이터 전용이라 실제 폰에서는 안 됩니다.
+3. 빌드합니다. 10~20분 뒤 나오는 링크나 QR로 폰에서 받아 설치합니다(처음엔 "출처를 알 수 없는 앱" 허용 필요).
+   ```bash
+   eas build -p android --profile preview
+   ```
+
+참고
+- PC 서버처럼 `http://` 주소도 쓸 수 있게 `expo-build-properties`로 HTTP 통신을 허용해 두었습니다(Android는 정식 빌드에서 HTTP를 기본으로 막습니다). 서버를 HTTPS로 배포하면 `app.json`에서 `usesCleartextTraffic`를 빼도 됩니다.
+- 주소 없이 빌드하면 앱이 "서버 주소가 설정되지 않은 앱이에요"라고 알려 줍니다.
+
 ## 화면 흐름
 
 처음 실행: 내 캐릭터 고르기 → 홈 → 동의(처음 한 번) → 걱정 입력 → 손님 맞이 → 상담 → 손님 배웅 → 거울(조언 고르기 → 비추는 중 → 비교·판단) → 마무리. 위험이 감지되면 어느 단계에서든 도움 안내로 갑니다.

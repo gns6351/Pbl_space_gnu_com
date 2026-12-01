@@ -11,6 +11,7 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "kr.ac.gnu.mirrorcounsel",
       "adaptiveIcon": {
         "backgroundColor": "#1B2026",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -31,6 +32,14 @@
           "backgroundColor": "#1B2026",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ],
