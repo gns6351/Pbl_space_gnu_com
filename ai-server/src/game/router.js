@@ -17,6 +17,16 @@ export function createGameRouter({ settings, llm }) {
   const busy = new Map(); // sessionId → { requestId, promise }
   const createCache = new Map(); // playerId:requestId → 세션 생성 응답 (세션 생성 중복 방지)
 
+  // 종료와 삭제는 이미 받아들인 변경의 저장까지 기다린다.
+  const terminal = new Map();
+  async function afterWrites(id, action) {
+    const prior = terminal.get(id) || busy.get(id)?.promise;
+    const task = Promise.resolve(prior).catch(() => {}).then(action);
+    terminal.set(id, task);
+    try { return await task; }
+    finally { if (terminal.get(id) === task) terminal.delete(id); }
+  }
+
   function ctxNow() {
     const content = loadGameContent(settings.contentDir);
     const prompts = loadGamePrompts(settings.contentDir, settings.gamePromptVersion);
@@ -44,6 +54,7 @@ export function createGameRouter({ settings, llm }) {
   async function mutate(req, res, fn) {
     const rid = requestIdOf(req);
     const s = await ownSession(req);
+    if (terminal.has(s.id)) throw new flow.GameError('상담을 닫는 중이에요', 409, { code: 'BUSY' });
     if (s.requests[rid]) return res.status(s.requests[rid].status).json({ ...s.requests[rid].body, replayed: true });
     const b = busy.get(s.id);
     if (b) {
@@ -107,14 +118,43 @@ export function createGameRouter({ settings, llm }) {
 
   const STEPS = {
     worry: flow.submitWorry, 'guest/reroll': flow.rerollGuest, start: flow.startCounsel, turn: flow.playTurn,
-    end: flow.endCounsel, mirror: flow.pickHighlight, decision: flow.decide, quit: flow.quit,
+    end: flow.endCounsel, mirror: flow.pickHighlight, decision: flow.decide,
   };
   for (const [name, fn] of Object.entries(STEPS)) router.post(`/sessions/:id/${name}`, wrap((req, res) => mutate(req, res, fn)));
 
+  router.post('/sessions/:id/quit', wrap(async (req, res) => {
+    const rid = requestIdOf(req);
+    const result = await afterWrites(req.params.id, async () => {
+      const s = await ownSession(req);
+      if (s.requests[rid]) return { ...s.requests[rid].body, replayed: true };
+      flow.quit(s);
+      const body = flow.publicView(s, loadGameContent(settings.contentDir));
+      s.requests[rid] = { status: 200, body };
+      await store.save(s);
+      return body;
+    });
+    res.json(result);
+  }));
+
+  async function deleteSession(id, playerId) {
+    await afterWrites(id, async () => {
+      const s = await store.get(id);
+      if (!s) throw new flow.GameError('세션을 찾을 수 없어요', 404, { code: 'NOT_FOUND' });
+      if (s.playerId !== playerId) throw new flow.GameError('이 세션에 접근할 수 없어요', 403, { code: 'FORBIDDEN' });
+      await store.remove(id);
+      for (const [key, view] of createCache) if (view.id === id) createCache.delete(key);
+    });
+  }
+
+  router.get('/saved-sessions', wrap(async (req, res) => {
+    const pid = req.get('x-player-id');
+    if (!store.isPlayerId(pid)) throw new flow.GameError('playerId가 필요해요', 422);
+    res.json({ sessions: await store.savedSessions(pid) });
+  }));
+
   // FR-11: 플레이어가 삭제하면 세션과 카드를 모두 지운다
   router.delete('/sessions/:id', wrap(async (req, res) => {
-    const s = await ownSession(req);
-    await store.remove(s.id);
+    await deleteSession(req.params.id, req.get('x-player-id'));
     res.status(204).end();
   }));
 
@@ -128,8 +168,7 @@ export function createGameRouter({ settings, llm }) {
     if (!store.isPlayerId(pid)) throw new flow.GameError('playerId가 필요해요', 422);
     const card = (await store.cards(pid)).find((c) => c.id === req.params.cardId);
     if (!card) throw new flow.GameError('카드를 찾을 수 없어요', 404);
-    await store.remove(card.sessionId); // 카드와 그 세션을 모두 지운다
-    await store.removeCard(pid, card.id);
+    await deleteSession(card.sessionId, pid); // 카드와 그 세션을 모두 지운다
     res.status(204).end();
   }));
 

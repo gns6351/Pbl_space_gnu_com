@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { boot as rawBoot, FIXTURE } from './helpers.js';
 
@@ -514,4 +515,74 @@ test('NFR-05: 플레이어에게 보이는 고정 문구(동의·도움 안내·
     assert.ok(!visible.includes('[미정]'), '미정 표시가 플레이어에게 보이지 않음');
     assert.equal(game.consent.retention_days, 30);
   } finally { await t.close(); }
+});
+
+
+test('FR-10: 마지막 턴 선택지도 위험 AI 판정을 거쳐 안내로 전환', async () => {
+  const t = await boot();
+  try {
+    const { id } = await newGame(t);
+    const session = await raw(t, id);
+    const last = session.turns.at(-1);
+    last.n = 12;
+    last.choices[0].text = '[TEST] #risk';
+    const reply = await t.post('/api/game/sessions/' + id + '/turn', { requestId: rid(), turn: 12, choiceId: last.choices[0].id });
+    assert.equal(reply.body.stage, 'help');
+    assert.equal(session.risk.source, 'ai');
+  } finally { await t.close(); }
+});
+
+test('이전 버전 저장 기록은 소유 기기에서 조회하고 삭제', async () => {
+  const t = await boot();
+  try {
+    const saved = await newGame(t, { store: true });
+    await newGame(t);
+    const list = () => t.get('/api/game/saved-sessions');
+    assert.deepEqual((await list()).body.sessions.map((s) => s.id), [saved.id]);
+    assert.deepEqual((await t.get('/api/game/saved-sessions', { 'x-player-id': 'another-device' })).body.sessions, []);
+    assert.equal((await t.del('/api/game/sessions/' + saved.id)).status, 204);
+    assert.deepEqual((await list()).body.sessions, []);
+  } finally { await t.close(); }
+});
+
+for (const operation of ['quit', 'delete']) {
+  test('FR-11: 진행 중인 저장을 기다린 뒤 ' + operation, async () => {
+    const t = await boot();
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let entered;
+    const saving = new Promise((resolve) => { entered = resolve; });
+    try {
+      const { id, view } = await newGame(t, { store: true });
+      const store = t.app.locals.game.store;
+      const save = store.save;
+      store.save = async (session) => {
+        entered();
+        await gate;
+        return save(session);
+      };
+      const turnRequest = turn(t, id, pickFirst(view));
+      await saving;
+      const endpoint = '/api/game/sessions/' + id;
+      const received = new Promise((resolve) => t.server.once('request', resolve));
+      const req = operation === 'delete' ? t.del(endpoint) : t.post(endpoint + '/quit', { requestId: rid() });
+      await received;
+      release();
+      assert.equal((await turnRequest).status, 200);
+      const result = await req;
+      assert.equal(result.status, operation === 'delete' ? 204 : 200);
+      const final = await t.get(endpoint);
+      if (operation === 'delete') assert.equal(final.status, 404);
+      else assert.equal(final.body.stage, 'quit');
+    } finally { release(); await t.close(); }
+  });
+}
+
+test('NFR-05: 앱 고정 문구의 금지 표현 검사', () => {
+  const root = fileURLToPath(new URL('../../app/src/', import.meta.url));
+  const banned = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'game.json'), 'utf8')).banned_words;
+  for (const name of fs.readdirSync(root, { recursive: true }).filter((file) => /\.tsx$/.test(file))) {
+    const source = fs.readFileSync(path.join(root, name), 'utf8');
+    for (const word of banned) assert.ok(!source.includes(word), name + ': ' + word);
+  }
 });

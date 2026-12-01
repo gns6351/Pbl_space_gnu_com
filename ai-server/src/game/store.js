@@ -47,10 +47,26 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
 
   async function remove(id) {
     const s = await get(id);
-    mem.delete(id);
-    await fsp.rm(file(id), { force: true });
     if (s?.cardId) await removeCard(s.playerId, s.cardId);
+    await fsp.rm(file(id), { force: true });
+    mem.delete(id);
     return !!s;
+  }
+
+  // 이전 앱에서 저장한 상담 중 카드 없이 끝난 판도 삭제 목록에 포함한다.
+  async function savedSessions(playerId) {
+    const result = [];
+    let files;
+    try { files = await fsp.readdir(sessDir); }
+    catch (err) { if (err.code === 'ENOENT') return result; throw err; }
+    for (const name of files) {
+      if (!name.endsWith('.json') || !ID.test(name.slice(0, -5))) continue;
+      try {
+        const session = JSON.parse(await fsp.readFile(path.join(sessDir, name), 'utf8'));
+        if (session.playerId === playerId) result.push({ id: session.id, createdAt: session.createdAt });
+      } catch (err) { if (err.code !== 'ENOENT') throw err; }
+    }
+    return result.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   // ---- 카드 ----
@@ -118,5 +134,5 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   const timer = setInterval(sweep, 60_000);
   timer.unref?.();
 
-  return { get, save, remove, cards, addCard, removeCard, purgeExpired, log, sweep, logDir, memSize: () => mem.size, isPlayerId: (p) => PLAYER.test(String(p)) };
+  return { get, save, remove, savedSessions, cards, addCard, removeCard, purgeExpired, log, sweep, logDir, memSize: () => mem.size, isPlayerId: (p) => typeof p === 'string' && PLAYER.test(p) };
 }

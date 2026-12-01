@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { deleteSession, errorMessage, listSavedSessions, SavedSession } from '@/api/game';
 import { SecondaryButton } from '@/components/buttons';
 import { ConsentNotice } from '@/components/consent-notice';
 import { Screen } from '@/components/screen';
@@ -20,6 +21,18 @@ function formatDate(iso: string) {
 export default function SettingsScreen() {
   const { playerId, consent, setSaveCards, withdraw, cards, clearCards } = useProfile();
   const [confirm, setConfirm] = useState<'withdraw' | 'clear' | null>(null);
+
+  const [records, setRecords] = useState<SavedSession[] | null>(null);
+  const [working, setWorking] = useState(false);
+  const serverRecords = async (id?: string) => {
+    if (working) return;
+    setWorking(true);
+    try {
+      if (id) await deleteSession(id);
+      setRecords((await listSavedSessions()).sessions);
+    } catch (error) { Alert.alert('서버 기록을 확인하지 못했어요', errorMessage(error)); }
+    finally { setWorking(false); }
+  };
 
   return (
     <Screen step="" action="닫기" onAction={() => router.back()} glowAt="50% -20%">
@@ -80,12 +93,23 @@ export default function SettingsScreen() {
             <Text style={styles.body}>보관한 카드를 모두 지울까요? 되돌릴 수 없어요.</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><SecondaryButton label="취소" onPress={() => setConfirm(null)} /></View>
-              <View style={{ flex: 1 }}><SecondaryButton label="모두 삭제" tone="danger" onPress={async () => { await clearCards(); setConfirm(null); }} /></View>
+              <View style={{ flex: 1 }}><SecondaryButton label="모두 삭제" tone="danger" onPress={async () => { try { await clearCards(); setConfirm(null); } catch { Alert.alert('카드를 삭제하지 못했어요', '다시 시도해 주세요.'); } }} /></View>
             </View>
           </View>
         ) : (
           <SecondaryButton label="보관한 카드 모두 삭제" tone="danger" disabled={cards.length === 0} onPress={() => setConfirm('clear')} />
         )}
+      </Section>
+      <Section title="이전 버전의 서버 기록">
+        <SecondaryButton label="이 기기로 저장한 상담 조회" disabled={working} onPress={() => serverRecords()} />
+        {records?.length === 0 && <Text style={styles.body}>저장된 서버 기록이 없어요.</Text>}
+        {records?.map((record) => (
+          <SecondaryButton key={record.id} label={new Date(record.createdAt).toLocaleString() + ' 상담 삭제'} disabled={working}
+            onPress={() => Alert.alert('이 상담의 서버 기록을 삭제할까요?', '대화와 서버 카드가 함께 지워져요.', [
+              { text: '취소', style: 'cancel' },
+              { text: '삭제', style: 'destructive', onPress: () => serverRecords(record.id) },
+            ])} />
+        ))}
       </Section>
     </Screen>
   );

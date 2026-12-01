@@ -80,7 +80,7 @@ async function getDeviceId(): Promise<string> {
 export const newRequestId = () => `r-${Date.now().toString(36)}-${randomPart()}`;
 
 // ---------- 서버 호출 ----------
-async function call(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<View> {
+async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<T> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
@@ -92,10 +92,10 @@ async function call(method: 'GET' | 'POST' | 'DELETE', path: string, body?: obje
             signal: ctrl.signal,
         });
 
-        if (res.status === 204) return {} as View;
+        if (res.status === 204) return {} as T;
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new GameError(res.status, data.error ?? '', data.code, data.retryable === true);
-        return data as View;
+        return data as T;
 
     } catch (e) {
         if (e instanceof GameError) throw e;
@@ -107,14 +107,76 @@ async function call(method: 'GET' | 'POST' | 'DELETE', path: string, body?: obje
     }
 }
 
+// 그만하기 이전에 시작한 요청의 결과가 다음 화면을 다시 열지 않게 한다.
+let generation = 0;
+let leaving = false;
+let creation: { result: Promise<View>; retry: () => Promise<View> } | null = null;
+
+async function duringGame<T>(request: () => Promise<T>): Promise<T> {
+    const current = generation;
+    const cancelled = () => new GameError(409, '상담을 닫는 중이에요', 'CANCELLED');
+    if (leaving) throw cancelled();
+    try {
+        const result = await request();
+        if (current !== generation) throw cancelled();
+        return result;
+    } catch (error) {
+        if (current !== generation) throw cancelled();
+        throw error;
+    }
+}
+
+function call(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object) {
+    return duringGame(() => send(method, path, body));
+}
+
+async function createSession(store: boolean, rid = newRequestId()) {
+    return duringGame(() => {
+        const retry = async () => send('POST', '/sessions', {
+            playerId: await getDeviceId(), consent: true, store, requestId: rid,
+        });
+        const result = retry();
+        creation = { result, retry };
+        return result;
+    });
+}
+
+export async function quitGame(id?: string) {
+    generation++;
+    leaving = true;
+    try {
+        const pending = creation;
+        if (!id && pending) id = (await pending.result.catch(pending.retry)).id;
+        if (id) await send('POST', '/sessions/' + id + '/quit', { requestId: newRequestId() });
+        creation = null;
+    } catch (error) {
+        if (!(error instanceof GameError && error.status === 404)) throw error;
+        creation = null;
+    } finally {
+        leaving = false;
+    }
+}
+
+export async function deleteSession(id: string) {
+    try { await send('DELETE', '/sessions/' + id); }
+    catch (error) { if (!(error instanceof GameError && error.status === 404)) throw error; }
+}
+
+export type SavedSession = { id: string; createdAt: string };
+export const listSavedSessions = () => send<{ sessions: SavedSession[] }>('GET', '/saved-sessions');
+
 const post = (path: string, body: object, rid = newRequestId()) => call('POST', path, { ...body, requestId: rid });
 
 // 화면에서 부를 함수들. rid를 넘기면 그 번호로 다시 보낸다 (다시 시도할 때)
 export const game = {
     /** 새 판 만들기 (FR-01). store: 서버에 대화를 저장할지. 앱은 항상 false로 보낸다(카드는 기기에만 저장) */
-    create: async (store: boolean, rid?: string) => post('/sessions', { playerId: await getDeviceId(), consent: true, store }, rid),
+    create: createSession,
     /** 걱정 보내기 → 손님 생성 또는 도움 안내 */
-    worry: (id: string, worry: string, rid?: string) => post(`/sessions/${id}/worry`, { worry }, rid),
+    worry: async (id: string, worry: string, rid?: string) => {
+        const view = await post(`/sessions/${id}/worry`, { worry }, rid);
+        creation = null;
+        return view;
+    },
     /** 손님 다시 만들기 (1회) */
     reroll: (id: string, rid?: string) => post(`/sessions/${id}/guest/reroll`, {}, rid),
     /** 상담 시작 → 첫 턴 */

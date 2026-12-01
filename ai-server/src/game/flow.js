@@ -133,7 +133,13 @@ export async function playTurn(s, d, ctx) {
   let turn = null;
   let plan;
   if (autoEnd) {
-    judge = await judgeCall();
+    if (needJudge) judge = await judgeCall();
+    else {
+      const risk = await ctx.ai.worryRisk(s, { ...ctx, cap: ctx.capMirror }, player.text);
+      if (risk.risk) { cur.player = { ...player, at: now() }; toHelp(s, { stage: 'counsel', source: risk.source, hits: risk.hits }); return; }
+      if (risk.error === 'CALL_CAP') return endByCap(s, cur, player, null);
+      if (risk.error) throw aiRetry(risk.error);
+    }
   } else if (dependsOnJudge) {
     judge = await judgeCall();
     if (judge?.error && judge.error !== 'CALL_CAP') throw aiRetry(judge.error);

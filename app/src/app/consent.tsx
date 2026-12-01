@@ -38,7 +38,7 @@ export default function ConsentScreen() {
         <Text style={styles.body}>상담에서 나눈 이야기가 어떻게 쓰이는지 알려 드려요.</Text>
       </View>
       <ConsentNotice />
-      <Caution items={['실명, 연락처 같은 개인정보는 입력하지 마세요.', '이 게임은 상담·치료 서비스가 아니에요.']} />
+      <Caution items={['실명, 연락처 같은 개인정보는 입력하지 마세요.', '이 게임은 자기성찰을 위한 역할극이에요.']} />
       <View>
         <Check checked={required} onToggle={() => setRequired(!required)} label="(필수) 위 내용에 동의해요" />
         <Check checked={save} onToggle={() => setSave(!save)} label="(선택) 돌려받은 문장 카드를 이 폰에 저장할게요" />
