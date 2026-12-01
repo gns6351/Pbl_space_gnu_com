@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { errorMessage, game } from '@/api/game';
+import { errorMessage, game, newRequestId } from '@/api/game';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Mirror, mirrorFit, mirrorPanel } from '@/components/mirror';
 import { Screen } from '@/components/screen';
@@ -29,8 +29,9 @@ export default function MirrorCompareScreen() {
   const failed = s.returned === null;
   const fit = mirrorFit(text.length); // 점검 실패: 새 문장 없이 원문만
 
-    const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const decisionRid = useRef(newRequestId()).current; // 다시 시도할 때 같은 요청 번호 (FR-12)
 
   // 판단을 서버에 보낸다 (FR-09). 문장을 고쳤으면 고친 문장도 함께
   const finish = async () => {
@@ -39,10 +40,20 @@ export default function MirrorCompareScreen() {
     setError('');
     try {
       const edited = !failed && text.trim() !== s.returned ? text.trim() : undefined;
-      const v = await game.decision(s.game.id, VERDICT[decision], edited);
-      set({ game: v, decision, returned: text });
-      // 고친 문장에서 위험이 감지되면 도움 안내로 (FR-10)
-      router.push(v.stage === 'help' ? '/safety' : '/closing');
+      const v = await game.decision(s.game.id, VERDICT[decision], edited, decisionRid);
+      if (v.stage === 'help') {
+        set({ game: v });
+        router.push('/safety');
+        return;
+      }
+      const stored = v.decision;
+      const choice = DECISIONS.find((d) => VERDICT[d.key] === stored?.verdict);
+      if (!stored || !choice) {
+        setError('저장된 판단을 확인하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      set({ game: v, decision: choice.key, returned: stored.aiDraft === null ? null : stored.final });
+      router.push('/closing');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -71,9 +82,9 @@ export default function MirrorCompareScreen() {
           <TextInput
             value={text}
             onChangeText={setText}
-            editable={!failed}
+            editable={!failed && !sending}
             multiline
-            accessibilityLabel="거울이 돌려준 말"
+            accessibilityLabel={failed ? '손님에게 한 말 원문' : '거울이 돌려준 말'}
             style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.62 }]}
           />
         </Mirror>

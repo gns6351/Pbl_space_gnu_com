@@ -24,7 +24,7 @@ export async function boot(overrides = {}, deps = {}) {
     return { status: res.status, body: json, text };
   };
   return {
-    base, dataDir, app,
+    base, dataDir, app, server,
     post: (p, b, h) => req('POST', p, b, h),
     get: (p, h) => req('GET', p, undefined, h),
     del: (p, h) => req('DELETE', p, undefined, h),

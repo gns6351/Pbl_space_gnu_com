@@ -10,6 +10,7 @@ import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
 import { RetryCard } from '@/components/retry';
 import { TypingBubble } from '@/components/waiting';
 import { guestImage } from '@/data/guests';
+import { useQuitGame } from '@/state/use-quit-game';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
@@ -18,12 +19,14 @@ type Pending = { input: { choiceId: string } | { text: string }; text: string, r
 
 // 04 상담 (FR-04~07). 손님 대사·선택지·조언 판정·위험 감지는 모두 서버가 한다.
 export default function TalkScreen() {
+  const quit = useQuitGame();
   const { s, set } = useSession();
   const [draft, setDraft] = useState('');
   const [freeMode, setFreeMode] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null); // 서버 대답을 기다리는 내 말
   const [waiting, setWaiting] = useState(false);  // 기다리는 동안 입력 잠금 (FR-04)
   const [failed, setFailed] = useState('');
+  const endRid = useRef(newRequestId()).current; // 마무리를 다시 시도할 때 같은 요청 번호 (FR-12)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const v = s.game;
@@ -69,20 +72,22 @@ export default function TalkScreen() {
     }
   };
 
-  const pick = (c: { id: string; text: string }) => request({ input: { choiceId: c.id }, text: C.text, rid: newRequestId() });
+  const pick = (c: { id: string; text: string }) => request({ input: { choiceId: c.id }, text: c.text, rid: newRequestId() });
   const sendText = () => {
-    const text = draft.trim();
+    const text = draft;
 
-    if (text) request({ input :{ text }, text, rid: newRequestId() });
+    if (text.trim()) request({ input: { text }, text, rid: newRequestId() });
   };
 
   // 마무리 (언제든, FR-07). 조언이 있었으면 거울로, 없으면 마무리 화면으로 
   const finish = async () => {
     if (waiting) return;
+    setPending(null);
+    setFailed('');
     setWaiting(true);
 
     try{
-      const next = await game.end(id);
+      const next = await game.end(id, endRid);
       set({ game: next });
       router.replace('/farewell');
     } catch (e) {
@@ -91,12 +96,6 @@ export default function TalkScreen() {
       setWaiting(false);
     }
   };
-
-  // 그만하기 (FR-11). 서버에 알리고 바로 처음 화면으로
-  const quit = () => {
-    game.quit(id).catch(() => {});
-    router.replace('/');
-  }
 
   return (
     <SafeAreaView style={styles.root}>
@@ -148,7 +147,7 @@ export default function TalkScreen() {
               title="손님이 잠깐 말을 잇지 못했어요"
               message={failed}
               retryLabel={pending ? '다시 보내기' : '다시 시도하기'}
-              onRetry={() => (pending ? request(pending) : setFailed(''))}
+              onRetry={() => (pending ? request(pending) : finish())}
             />
           </View>
         ) : (
@@ -163,11 +162,10 @@ export default function TalkScreen() {
                     {CRAYON ? <CrayonFrame fill="rgba(234,244,255,0.06)" stroke="#CFE3F5" radius={22} seed={5} grainOpacity={0.05} grainTone="light" /> : null}
                     <TextInput
                       value={draft}
-                      onChangeText={setDraft}
+                      onChangeText={(value) => setDraft(Array.from(value).slice(0, 300).join(''))}
                       placeholder={askAdvice ? '손님에게 조언해 주세요' : '손님에게 하고 싶은 말'}
                       placeholderTextColor={C.sub}
                       multiline
-                      maxLength={300}
                       editable={!waiting}
                       style={styles.input}
                       textAlignVertical="center"

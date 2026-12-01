@@ -104,7 +104,7 @@ export function createGameAi({ llm, settings, log }) {
         continue;
       }
       const format = formatCheck(advice, t.self, checkRules);
-      const banned = safety.banned(t.self, advice);
+      const banned = safety.banned(t.self);
       const check = { attempt, self: t.self, format: format.errors, banned, meaning: null, result: null };
       checks.push(check);
       if (!format.pass || banned.length) { check.result = 'format_fail'; continue; }

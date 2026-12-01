@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 // 기기에만 저장되는 값: 내 캐릭터, 동의 상태, 카드 보관함 (FR-01, FR-13, FR-14). 서버로 보내지 않는다.
 export type Card = {
@@ -17,7 +17,7 @@ export type Consent = {
 };
 
 // 동의 화면의 고지 내용(수집 목적·전송·보관·삭제)을 바꾸면 이 숫자를 올린다.
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2; // 2: 보관 기간·삭제 방법 문구를 실제 동작에 맞춤
 
 const KEY_PLAYER = 'mirror.playerId';
 const KEY_CARDS = 'mirror.cards';
@@ -32,7 +32,7 @@ type Ctx = {
   setSaveCards: (saveCards: boolean) => Promise<void>;
   withdraw: () => Promise<void>;
   cards: Card[];
-  addCard: (card: Omit<Card, 'id' | 'createdAt'>) => Promise<void>;
+  addCard: (card: Omit<Card, 'createdAt'>) => Promise<void>;
   removeCard: (id: string) => Promise<void>;
   clearCards: () => Promise<void>;
 };
@@ -65,9 +65,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const saveCards = useCallback(async (next: Card[]) => {
-    setCards(next);
-    await AsyncStorage.setItem(KEY_CARDS, JSON.stringify(next));
+  const cardWrites = useRef(Promise.resolve());
+  const updateCards = useCallback((change: (current: Card[]) => Card[]) => {
+    const write = cardWrites.current.then(async () => {
+      const stored = await AsyncStorage.getItem(KEY_CARDS);
+      const next = change(stored ? JSON.parse(stored) as Card[] : []);
+      await AsyncStorage.setItem(KEY_CARDS, JSON.stringify(next));
+      setCards(next);
+    });
+    cardWrites.current = write.catch(() => {});
+    return write;
   }, []);
 
   const saveConsent = useCallback(async (next: Consent | null) => {
@@ -91,16 +98,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         if (consent) await saveConsent({ ...consent, saveCards: save });
       },
       withdraw: () => saveConsent(null),
-      addCard: async (card) => {
-        const next = [{ ...card, id: String(Date.now()), createdAt: new Date().toISOString() }, ...cards];
-        await saveCards(next);
-      },
-      removeCard: async (id) => {
-        await saveCards(cards.filter((c) => c.id !== id));
-      },
-      clearCards: () => saveCards([]),
+      addCard: (card) => updateCards((list) => list.some((c) => c.id === card.id)
+        ? list : [{ ...card, createdAt: new Date().toISOString() }, ...list]),
+      removeCard: (id) => updateCards((list) => list.filter((c) => c.id !== id)),
+      clearCards: () => updateCards(() => []),
     }),
-    [loaded, playerId, consent, cards, saveCards, saveConsent],
+    [loaded, playerId, consent, cards, updateCards, saveConsent],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

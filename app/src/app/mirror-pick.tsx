@@ -70,6 +70,7 @@ export default function MirrorPickScreen() {
               ) : null}
               <Text style={styles.before} numberOfLines={2}>손님: {h.guestBefore}</Text>
               <Text style={styles.said}>"{h.text}"</Text>
+              {h.guestAfter ? <Text style={styles.before} numberOfLines={2}>손님: {h.guestAfter}</Text> : null}
             </Pressable>
           );
         })}

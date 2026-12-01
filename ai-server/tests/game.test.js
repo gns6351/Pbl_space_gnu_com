@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { boot as rawBoot, FIXTURE } from './helpers.js';
 
@@ -60,9 +61,9 @@ test('FR-02: 걱정 5~300자, 예시 걱정 3종, 두 방식 모두 손님 생�
   const t = await boot();
   try {
     const s = (await t.post('/api/game/sessions', { requestId: rid(), playerId: P, consent: true })).body;
-    let r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: '짧아요' });
+    let r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: '🙂🙂🙂' });
     assert.equal(r.body.reason, 'too_short');
-    r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: 'ㄱ'.repeat(301) });
+    r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: '🙂'.repeat(301) });
     assert.equal(r.body.reason, 'too_long');
     const cfg = (await t.get('/api/game/config')).body;
     assert.deepEqual(cfg.examples.map((e) => e.topic), ['시험', '팀플', '취업']);
@@ -148,11 +149,11 @@ test('FR-06: 직접 입력한 조언만 원문 그대로 기록장에, 선택지
     const { id, view } = await newGame(t);
     let v = (await turn(t, id, pickFirst(view))).body;
     v = (await turn(t, id, { text: '[TEST] 그건 다 네 탓이야' })).body; // 비난(규칙)
-    const advice = '[TEST]  하루에 한 과목만, 천천히 다시 봐도 돼요! ';
+    const advice = '  [TEST]  하루에 한 과목만, 천천히 다시 봐도 돼요! ';
     v = (await turn(t, id, { text: advice })).body; // 3턴 조언 요청
     v = (await turn(t, id, { text: '[TEST] 힘내요 #notadvice' })).body;
     assert.equal(v.highlights.length, 1);
-    assert.equal(v.highlights[0].text, advice.trim(), '앞뒤 공백만 빼고 글자 그대로');
+    assert.equal(v.highlights[0].text, advice, '앞뒤 공백까지 글자 그대로');
     assert.equal(v.transcript.filter((x) => x.highlighted).length, 1);
     const s = await raw(t, id);
     assert.equal(s.turns[1].judge.verdict, 'blame');
@@ -229,6 +230,15 @@ test('FR-08: 하이라이트를 앞뒤 발화와 함께 보여 주고, 점검 �
     assert.deepEqual([r.body.mirror.shown, r.body.mirror.returned], ['original_only', null], 'NFR-03: 점검 미통과 문장 노출 0건');
     assert.equal(r.body.mirror.original, '[TEST] 쉬어도 돼요 #mirrorfail', '원문과 나란히');
     assert.ok(!JSON.stringify(r.body).includes('#reversal'));
+    r = await t.post(`/api/game/sessions/${id}/decision`, { requestId: rid(), verdict: 'accept' });
+    assert.equal(r.body.decision.aiDraft, null);
+    assert.deepEqual((await t.get('/api/game/cards', { 'x-player-id': P })).body.cards, []);
+
+    ({ id, v } = await toMirror(t, '[TEST] 효과를 생각해 봐요'));
+    r = await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id });
+    assert.equal(r.body.mirror.shown, 'original_only');
+    assert.equal(r.body.mirror.returned, null);
+    assert.deepEqual((await raw(t, id)).mirror.checks.map((c) => c.banned.includes('효과')), [true, true]);
   } finally { await t.close(); }
 });
 
@@ -238,8 +248,11 @@ test('FR-09·11: 수용·수정·보류·거부 모두 같은 완료, AI 초안�
     for (const verdict of ['accept', 'modify', 'hold', 'reject']) {
       const { id, v } = await toMirror(t, '[TEST] 하나씩 해 봐요');
       await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id });
-      const r = await t.post(`/api/game/sessions/${id}/decision`, { requestId: rid(), verdict, edited: verdict === 'modify' ? '[TEST] 나는 하나씩 해 볼 수 있다' : null });
+      const requestId = rid();
+      const r = await t.post(`/api/game/sessions/${id}/decision`, { requestId, verdict, edited: verdict === 'modify' ? '[TEST] 나는 하나씩 해 볼 수 있다' : null });
       assert.equal(r.body.stage, 'done');
+      const replay = await t.post(`/api/game/sessions/${id}/decision`, { requestId, verdict: 'reject', edited: '다시 쓴 문장' });
+      assert.deepEqual(replay.body.decision, r.body.decision);
       assert.ok(r.body.decision.aiDraft);
       if (verdict === 'modify') assert.notEqual(r.body.decision.aiDraft, r.body.decision.edited);
     }
@@ -514,4 +527,74 @@ test('NFR-05: 플레이어에게 보이는 고정 문구(동의·도움 안내·
     assert.ok(!visible.includes('[미정]'), '미정 표시가 플레이어에게 보이지 않음');
     assert.equal(game.consent.retention_days, 30);
   } finally { await t.close(); }
+});
+
+
+test('FR-10: 마지막 턴 선택지도 위험 AI 판정을 거쳐 안내로 전환', async () => {
+  const t = await boot();
+  try {
+    const { id } = await newGame(t);
+    const session = await raw(t, id);
+    const last = session.turns.at(-1);
+    last.n = 12;
+    last.choices[0].text = '[TEST] #risk';
+    const reply = await t.post('/api/game/sessions/' + id + '/turn', { requestId: rid(), turn: 12, choiceId: last.choices[0].id });
+    assert.equal(reply.body.stage, 'help');
+    assert.equal(session.risk.source, 'ai');
+  } finally { await t.close(); }
+});
+
+test('이전 버전 저장 기록은 소유 기기에서 조회하고 삭제', async () => {
+  const t = await boot();
+  try {
+    const saved = await newGame(t, { store: true });
+    await newGame(t);
+    const list = () => t.get('/api/game/saved-sessions');
+    assert.deepEqual((await list()).body.sessions.map((s) => s.id), [saved.id]);
+    assert.deepEqual((await t.get('/api/game/saved-sessions', { 'x-player-id': 'another-device' })).body.sessions, []);
+    assert.equal((await t.del('/api/game/sessions/' + saved.id)).status, 204);
+    assert.deepEqual((await list()).body.sessions, []);
+  } finally { await t.close(); }
+});
+
+for (const operation of ['quit', 'delete']) {
+  test('FR-11: 진행 중인 저장을 기다린 뒤 ' + operation, async () => {
+    const t = await boot();
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    let entered;
+    const saving = new Promise((resolve) => { entered = resolve; });
+    try {
+      const { id, view } = await newGame(t, { store: true });
+      const store = t.app.locals.game.store;
+      const save = store.save;
+      store.save = async (session) => {
+        entered();
+        await gate;
+        return save(session);
+      };
+      const turnRequest = turn(t, id, pickFirst(view));
+      await saving;
+      const endpoint = '/api/game/sessions/' + id;
+      const received = new Promise((resolve) => t.server.once('request', resolve));
+      const req = operation === 'delete' ? t.del(endpoint) : t.post(endpoint + '/quit', { requestId: rid() });
+      await received;
+      release();
+      assert.equal((await turnRequest).status, 200);
+      const result = await req;
+      assert.equal(result.status, operation === 'delete' ? 204 : 200);
+      const final = await t.get(endpoint);
+      if (operation === 'delete') assert.equal(final.status, 404);
+      else assert.equal(final.body.stage, 'quit');
+    } finally { release(); await t.close(); }
+  });
+}
+
+test('NFR-05: 앱 고정 문구의 금지 표현 검사', () => {
+  const root = fileURLToPath(new URL('../../app/src/', import.meta.url));
+  const banned = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'game.json'), 'utf8')).banned_words;
+  for (const name of fs.readdirSync(root, { recursive: true }).filter((file) => /\.tsx$/.test(file))) {
+    const source = fs.readFileSync(path.join(root, name), 'utf8');
+    for (const word of banned) assert.ok(!source.includes(word), name + ': ' + word);
+  }
 });

@@ -1,8 +1,8 @@
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { errorMessage, game } from '@/api/game';
+import { errorMessage, game, newRequestId } from '@/api/game';
 import { PrimaryButton } from '@/components/buttons';
 import { GuestCard } from '@/components/guest-card';
 import { Mirror } from '@/components/mirror';
@@ -21,6 +21,7 @@ export default function GuestScreen() {
   const mine = guestIdOfPlayer(playerId); // 내 캐릭터와 같은 손님은 나오지 않게
   const [busy, setBusy] = useState<'reroll' | 'start' | null>(null);
   const [error, setError] = useState('');
+  const rids = useRef({ reroll: newRequestId(), start: newRequestId() }); // 다시 시도할 때 같은 요청 번호 (FR-12)
 
   // 손님 그림을 아직 안 골랐으면 하나 고른다
   useEffect(() => {
@@ -38,7 +39,7 @@ export default function GuestScreen() {
     setError('');
 
     try{
-      const v = await game.reroll(id);
+      const v = await game.reroll(id, rids.current.reroll);
       set({ game: v, guestId: pickGuest([mine, s.guestId]).id });
     } catch (e){
       setError(errorMessage(e));
@@ -53,7 +54,7 @@ export default function GuestScreen() {
     setBusy('start');
     setError('');
     try {
-      const v = await game.start(id);
+      const v = await game.start(id, rids.current.start);
       set({ game: v});
       router.push('/talk');
     } catch (e) {

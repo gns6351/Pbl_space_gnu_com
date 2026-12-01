@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Screen } from '@/components/screen';
@@ -41,7 +41,7 @@ export default function ArchiveScreen() {
             <Text style={[styles.worry, i === 0 && { color: '#3E5366' }]} numberOfLines={1}>
               처음 걱정: {c.worry}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="이 카드 삭제" onPress={() => removeCard(c.id)} style={styles.delete}>
+            <Pressable accessibilityRole="button" accessibilityLabel="이 카드 삭제" onPress={() => removeCard(c.id).catch(() => Alert.alert('카드를 삭제하지 못했어요', '다시 시도해 주세요.'))} style={styles.delete}>
               <Text style={{ fontSize: 14, color: i === 0 ? '#8A3A2C' : C.danger }}>삭제</Text>
             </Pressable>
           </View>
