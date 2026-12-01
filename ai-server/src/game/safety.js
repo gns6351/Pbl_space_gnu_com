@@ -13,7 +13,7 @@ export function createGameSafety(rules, bannedWords = []) {
     risk: (text) => [...hits(sets.state, text), ...hits(sets.harm, text)],
     // 비난: 조언 판정에서만 쓴다(하이라이트에 넣지 않을 뿐 역할극은 계속)
     blame: (text) => hits(sets.blame, text),
-    // 게임 안 금지 표현(치료·효과·진행률). except: 플레이어 원문에 이미 있던 말은 봐준다
-    banned: (text, except = '') => bannedWords.filter((w) => String(text ?? '').includes(w) && !String(except).includes(w)),
+    // 게임 안 금지 표현(치료·효과·진행률)
+    banned: (text) => bannedWords.filter((w) => String(text ?? '').includes(w)),
   };
 }

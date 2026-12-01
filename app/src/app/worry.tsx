@@ -30,8 +30,9 @@ export default function WorryScreen() {
   const [error, setError] = useState('');
 
   const trimmed = text.trim();
-  const tooShort = mode === 'write' && trimmed.length > 0 && trimmed.length < 5;
-  const valid = mode === 'example' ? !!picked : trimmed.length >= 5 && trimmed.length <= 300;
+  const length = Array.from(trimmed).length;
+  const tooShort = mode === 'write' && length > 0 && length < 5;
+  const valid = mode === 'example' ? !!picked : length >= 5 && length <= 300;
   const worry = mode === 'example' ? picked ?? '' : trimmed;
 
   // 다시 시도할 때 같은 판과 같은 요청 번호를 쓴다 (FR-12). 걱정을 고치면 걱정 요청 번호만 새로 만든다
@@ -108,15 +109,15 @@ export default function WorryScreen() {
               value={text}
               onChangeText={setText}
               multiline
-              maxLength={300}
               placeholder="다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요"
               placeholderTextColor={C.sub}
               style={styles.input}
               textAlignVertical="top"
               accessibilityLabel="고민 입력"
             />
-            <Text style={styles.counter}>{text.length} / 300</Text>
+            <Text style={styles.counter}>{length} / 300</Text>
           </View>
+          {length > 300 ? <Text style={styles.warn}>300자까지 쓸 수 있어요</Text> : null}
           {tooShort ? <Text style={styles.warn}>5자 이상 써 주세요</Text> : null}
         </View>
       ) : (

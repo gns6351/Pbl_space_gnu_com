@@ -61,9 +61,9 @@ test('FR-02: 걱정 5~300자, 예시 걱정 3종, 두 방식 모두 손님 생�
   const t = await boot();
   try {
     const s = (await t.post('/api/game/sessions', { requestId: rid(), playerId: P, consent: true })).body;
-    let r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: '짧아요' });
+    let r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: '🙂🙂🙂' });
     assert.equal(r.body.reason, 'too_short');
-    r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: 'ㄱ'.repeat(301) });
+    r = await t.post(`/api/game/sessions/${s.id}/worry`, { requestId: rid(), worry: '🙂'.repeat(301) });
     assert.equal(r.body.reason, 'too_long');
     const cfg = (await t.get('/api/game/config')).body;
     assert.deepEqual(cfg.examples.map((e) => e.topic), ['시험', '팀플', '취업']);
@@ -149,11 +149,11 @@ test('FR-06: 직접 입력한 조언만 원문 그대로 기록장에, 선택지
     const { id, view } = await newGame(t);
     let v = (await turn(t, id, pickFirst(view))).body;
     v = (await turn(t, id, { text: '[TEST] 그건 다 네 탓이야' })).body; // 비난(규칙)
-    const advice = '[TEST]  하루에 한 과목만, 천천히 다시 봐도 돼요! ';
+    const advice = '  [TEST]  하루에 한 과목만, 천천히 다시 봐도 돼요! ';
     v = (await turn(t, id, { text: advice })).body; // 3턴 조언 요청
     v = (await turn(t, id, { text: '[TEST] 힘내요 #notadvice' })).body;
     assert.equal(v.highlights.length, 1);
-    assert.equal(v.highlights[0].text, advice.trim(), '앞뒤 공백만 빼고 글자 그대로');
+    assert.equal(v.highlights[0].text, advice, '앞뒤 공백까지 글자 그대로');
     assert.equal(v.transcript.filter((x) => x.highlighted).length, 1);
     const s = await raw(t, id);
     assert.equal(s.turns[1].judge.verdict, 'blame');
@@ -230,6 +230,15 @@ test('FR-08: 하이라이트를 앞뒤 발화와 함께 보여 주고, 점검 �
     assert.deepEqual([r.body.mirror.shown, r.body.mirror.returned], ['original_only', null], 'NFR-03: 점검 미통과 문장 노출 0건');
     assert.equal(r.body.mirror.original, '[TEST] 쉬어도 돼요 #mirrorfail', '원문과 나란히');
     assert.ok(!JSON.stringify(r.body).includes('#reversal'));
+    r = await t.post(`/api/game/sessions/${id}/decision`, { requestId: rid(), verdict: 'accept' });
+    assert.equal(r.body.decision.aiDraft, null);
+    assert.deepEqual((await t.get('/api/game/cards', { 'x-player-id': P })).body.cards, []);
+
+    ({ id, v } = await toMirror(t, '[TEST] 효과를 생각해 봐요'));
+    r = await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id });
+    assert.equal(r.body.mirror.shown, 'original_only');
+    assert.equal(r.body.mirror.returned, null);
+    assert.deepEqual((await raw(t, id)).mirror.checks.map((c) => c.banned.includes('효과')), [true, true]);
   } finally { await t.close(); }
 });
 
@@ -239,8 +248,11 @@ test('FR-09·11: 수용·수정·보류·거부 모두 같은 완료, AI 초안�
     for (const verdict of ['accept', 'modify', 'hold', 'reject']) {
       const { id, v } = await toMirror(t, '[TEST] 하나씩 해 봐요');
       await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id });
-      const r = await t.post(`/api/game/sessions/${id}/decision`, { requestId: rid(), verdict, edited: verdict === 'modify' ? '[TEST] 나는 하나씩 해 볼 수 있다' : null });
+      const requestId = rid();
+      const r = await t.post(`/api/game/sessions/${id}/decision`, { requestId, verdict, edited: verdict === 'modify' ? '[TEST] 나는 하나씩 해 볼 수 있다' : null });
       assert.equal(r.body.stage, 'done');
+      const replay = await t.post(`/api/game/sessions/${id}/decision`, { requestId, verdict: 'reject', edited: '다시 쓴 문장' });
+      assert.deepEqual(replay.body.decision, r.body.decision);
       assert.ok(r.body.decision.aiDraft);
       if (verdict === 'modify') assert.notEqual(r.body.decision.aiDraft, r.body.decision.edited);
     }

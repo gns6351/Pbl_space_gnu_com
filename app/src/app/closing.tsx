@@ -24,7 +24,9 @@ export default function ClosingScreen() {
   const id = s.game?.id;
   const hasCard = !!s.highlight && !!s.returned;
   // 문장이 길면 거울을 키워 잘리지 않게 한다 (라벨 두 줄 몫으로 20자 여유)
-  const fit = mirrorFit((s.returned ?? '').length + 20);
+  const originalOnly = s.game?.mirror?.shown === 'original_only';
+  const displayed = originalOnly ? s.game?.mirror?.original : s.returned;
+  const fit = mirrorFit((displayed ?? '').length + 20);
   const savedId = useRef<string | null>(null);
 
   // 저장에 동의한 판만 카드 보관함(기기)에 한 번 저장한다
@@ -66,10 +68,10 @@ export default function ClosingScreen() {
         <Text style={styles.title}>오늘의 상담을 마쳤어요</Text>
       </View>
       <View style={{ alignItems: 'center' }}>
-        {hasCard ? (
+        {hasCard || originalOnly ? (
           <Mirror width={fit.width} height={fit.height} reflection={playerImage(playerId)} reflectionOpacity={fit.reflectionOpacity} style={{ paddingHorizontal: fit.width * 0.11, gap: 10 }}>
-            <Text style={styles.mirrorLabel}>오늘 거울이 돌려준 말</Text>
-            <Text style={[styles.mirrorText, fit.text, mirrorPanel]}>{s.returned}</Text>
+            <Text style={styles.mirrorLabel}>{originalOnly ? '손님에게 한 말 · 원문' : '오늘 거울이 돌려준 말'}</Text>
+            <Text style={[styles.mirrorText, fit.text, mirrorPanel]}>{displayed}</Text>
             {s.decision ? <Text style={styles.mirrorLabel}>내 선택 · {LABEL[s.decision]}</Text> : null}
           </Mirror>
         ) : (
@@ -78,10 +80,10 @@ export default function ClosingScreen() {
           </Mirror>
         )}
       </View>
-      {!hasCard ? <Text style={[styles.body, { textAlign: 'center' }]}>오늘은 손님 이야기를 들어 준 날이에요.</Text> : null}
+      {!hasCard && !originalOnly ? <Text style={[styles.body, { textAlign: 'center' }]}>오늘은 손님 이야기를 들어 준 날이에요.</Text> : null}
       {saveFailed && <SecondaryButton label="카드 저장 다시 시도" onPress={() => setSaveFailed(false)} />}
       <Text style={styles.note}>
-        {hasCard && s.saveConsent ? (cards.some((card) => card.id === id) ? '카드 보관함에 저장했어요.' : saveFailed ? '카드 저장에 실패했어요.' : '카드를 저장하고 있어요.') : '저장에 동의하지 않아 카드는 남지 않아요.'}
+        {hasCard && s.saveConsent ? (cards.some((card) => card.id === id) ? '카드 보관함에 저장했어요.' : saveFailed ? '카드 저장에 실패했어요.' : '카드를 저장하고 있어요.') : !hasCard ? '돌아온 문장이 없어 카드를 남기지 않았어요.' : '저장에 동의하지 않아 카드는 남지 않아요.'}
       </Text>
     </Screen>
   );

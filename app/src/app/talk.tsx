@@ -74,14 +74,15 @@ export default function TalkScreen() {
 
   const pick = (c: { id: string; text: string }) => request({ input: { choiceId: c.id }, text: c.text, rid: newRequestId() });
   const sendText = () => {
-    const text = draft.trim();
+    const text = draft;
 
-    if (text) request({ input :{ text }, text, rid: newRequestId() });
+    if (text.trim()) request({ input: { text }, text, rid: newRequestId() });
   };
 
   // 마무리 (언제든, FR-07). 조언이 있었으면 거울로, 없으면 마무리 화면으로 
   const finish = async () => {
     if (waiting) return;
+    setPending(null);
     setFailed('');
     setWaiting(true);
 
@@ -161,11 +162,10 @@ export default function TalkScreen() {
                     {CRAYON ? <CrayonFrame fill="rgba(234,244,255,0.06)" stroke="#CFE3F5" radius={22} seed={5} grainOpacity={0.05} grainTone="light" /> : null}
                     <TextInput
                       value={draft}
-                      onChangeText={setDraft}
+                      onChangeText={(value) => setDraft(Array.from(value).slice(0, 300).join(''))}
                       placeholder={askAdvice ? '손님에게 조언해 주세요' : '손님에게 하고 싶은 말'}
                       placeholderTextColor={C.sub}
                       multiline
-                      maxLength={300}
                       editable={!waiting}
                       style={styles.input}
                       textAlignVertical="center"

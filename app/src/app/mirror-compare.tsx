@@ -29,7 +29,7 @@ export default function MirrorCompareScreen() {
   const failed = s.returned === null;
   const fit = mirrorFit(text.length); // 점검 실패: 새 문장 없이 원문만
 
-    const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const decisionRid = useRef(newRequestId()).current; // 다시 시도할 때 같은 요청 번호 (FR-12)
 
@@ -41,9 +41,19 @@ export default function MirrorCompareScreen() {
     try {
       const edited = !failed && text.trim() !== s.returned ? text.trim() : undefined;
       const v = await game.decision(s.game.id, VERDICT[decision], edited, decisionRid);
-      set({ game: v, decision, returned: text });
-      // 고친 문장에서 위험이 감지되면 도움 안내로 (FR-10)
-      router.push(v.stage === 'help' ? '/safety' : '/closing');
+      if (v.stage === 'help') {
+        set({ game: v });
+        router.push('/safety');
+        return;
+      }
+      const stored = v.decision;
+      const choice = DECISIONS.find((d) => VERDICT[d.key] === stored?.verdict);
+      if (!stored || !choice) {
+        setError('저장된 판단을 확인하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      set({ game: v, decision: choice.key, returned: stored.aiDraft === null ? null : stored.final });
+      router.push('/closing');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -72,9 +82,9 @@ export default function MirrorCompareScreen() {
           <TextInput
             value={text}
             onChangeText={setText}
-            editable={!failed}
+            editable={!failed && !sending}
             multiline
-            accessibilityLabel="거울이 돌려준 말"
+            accessibilityLabel={failed ? '손님에게 한 말 원문' : '거울이 돌려준 말'}
             style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.62 }]}
           />
         </Mirror>

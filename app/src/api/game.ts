@@ -34,6 +34,7 @@ export type View = {
     highlights?: { id: string; turn: number; text: string }[];
     mirrorOptions?: { id: string; turn: number; guestBefore: string; text: string; guestAfter: string | null }[];
     mirror?: { worry: string; original: string; returned: string | null; shown: 'self' | 'original_only' };
+    decision?: { verdict: Verdict; aiDraft: string | null; edited: string | null; final: string };
     help?: { title: string; lines: string[] };
 };
 

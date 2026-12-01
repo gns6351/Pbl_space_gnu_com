@@ -35,7 +35,7 @@ export function requireStage(s, ...stages) {
 
 function text(field, v, { min, max }) {
   if (typeof v !== 'string' || !v.trim()) throw new GameError('내용을 입력해 주세요', 422, { field, reason: 'required', min, max });
-  const t = v.trim();
+  const t = field === 'text' ? v : v.trim();
   if (cp(t) < min) throw new GameError(`${min}자 이상 써 주세요`, 422, { field, reason: 'too_short', min, max });
   if (cp(t) > max) throw new GameError(`${max}자까지 쓸 수 있어요`, 422, { field, reason: 'too_long', min, max });
   return t;
@@ -215,6 +215,9 @@ export async function pickHighlight(s, d, ctx) {
 export async function decide(s, d, ctx) {
   requireStage(s, 'judge');
   if (!VERDICTS.includes(d.verdict)) throw new GameError('수용·수정·보류·거부 중 하나를 골라 주세요', 422, { field: 'verdict' });
+  if (s.mirror.shown === 'original_only' && d.edited != null && d.edited !== '') {
+    throw new GameError('원문만 표시된 경우에는 문장을 수정할 수 없어요', 422, { field: 'edited' });
+  }
   const edited = d.edited == null || (typeof d.edited === 'string' && !d.edited.trim()) ? null : text('edited', d.edited, ctx.content.game.edit);
   if (edited) {
     const hits = ctx.safety.risk(edited);
@@ -224,7 +227,7 @@ export async function decide(s, d, ctx) {
   s.decision = { verdict: d.verdict, aiDraft, edited, final: edited ?? aiDraft ?? s.mirror.original, at: now() };
   s.stage = 'done';
   // FR-11: 저장 동의 시에만 반환 문장 카드를 보관
-  if (s.consent.store) {
+  if (s.consent.store && aiDraft != null) {
     const card = {
       id: crypto.randomUUID(), sessionId: s.id, playerId: s.playerId, createdAt: now(),
       worry: s.worry.text, guest: s.guest.card.name, advice: s.mirror.original, returned: aiDraft, edited, final: s.decision.final, verdict: d.verdict,
