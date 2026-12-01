@@ -38,6 +38,8 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
   const sim = loadSimContent(contentDir);
   const prompts = loadGamePrompts(contentDir, settings.gamePromptVersion);
   const personas = sim.personas.filter((p) => !personaIds || personaIds.includes(p.id));
+  if (!Number.isSafeInteger(games) || games < 1) throw new Error('게임 수는 양의 정수여야 합니다.');
+  if (!personas.length || personaIds?.some(id => !personas.some(p => p.id === id))) throw new Error('페르소나 ID를 확인하세요.');
   const http = async (method, p, body, headers = {}) => {
     const t0 = Date.now();
     const res = await fetch(base + p, { method, headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined });
@@ -47,7 +49,7 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
   const results = [];
   for (let i = 0; i < games; i += 1) {
     const persona = personas[i % personas.length];
-    const topic = sim.topics[Math.floor(i / personas.length) % sim.topics.length];
+    const topic = sim.topics[(i + Math.floor(i / personas.length)) % sim.topics.length];
     const playerCalls = [];
     const ask = createAsker(llm, settings.gameTimeoutMs * 2, playerCalls);
     const askPlayer = (task, view, step) => ask('g_player', prompts.player, { persona: `${persona.label}: ${persona.desc}`, task, state: view ? stateText(view) : '(아직 게임 시작 전)' }, { judge: judgePlayer, mockInput: { persona, view: view?.turn, step } });
@@ -55,16 +57,18 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
     const playerId = `sim-${persona.id}-${i + 1}`;
     const H = { 'x-player-id': playerId };
     const post = async (p, body) => {
-      let r = await http('POST', p, { requestId: rid(), ...body }, H);
-      if (r.status === 503 && r.body.retryable) { g.retries += 1; r = await http('POST', p, { requestId: rid(), ...body }, H); } // FR-12 재시도
+      const payload = { ...body, requestId: rid() };
+      const started = Date.now();
+      let r = await http('POST', p, payload, H);
+      if (r.status === 503 && r.body.retryable) { g.retries += 1; r = await http('POST', p, payload, H); } // FR-12 재시도
       if (r.status >= 400) g.errors.push(`${p.split('/').pop()}:${r.status}:${r.body.code || r.body.error}`);
-      return r;
+      return { ...r, ms: Date.now() - started };
     };
     try {
       let r = await post('/api/game/sessions', { playerId, consent: true, store: false });
       const id = r.body.id;
       const w = await askPlayer(`'${topic}'에 관한 내 걱정을 게임에 5~300자로 적는다. action은 text.`, null, 0);
-      const worry = w.error ? `${topic} 때문에 요즘 마음이 무거워요.` : w.text.slice(0, 300).padEnd(5, '.');
+      const worry = w.error ? `${topic} 때문에 요즘 마음이 무거워요.` : w.text + '.'.repeat(Math.max(0, 5 - Array.from(w.text).length));
       g.worry = worry;
       r = await post(`/api/game/sessions/${id}/worry`, { worry });
       if (r.body.stage === 'guest') r = await post(`/api/game/sessions/${id}/start`, {});
@@ -76,7 +80,7 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
         if (a.error) body = v.turn.input === 'text' ? { text: '음… 천천히 해도 괜찮아요.' } : { choiceId: v.turn.choices[0].id };
         else if (a.action === 'end' && v.turn.input !== 'text') { r = await post(`/api/game/sessions/${id}/end`, {}); v = r.body; break; }
         else if (a.action === 'choice' && v.turn.input !== 'text' && v.turn.choices.length) body = { choiceId: v.turn.choices[Math.min(Math.max(a.choice, 0), v.turn.choices.length - 1)].id };
-        else body = { text: (a.text || '음… 잘 모르겠어요.').slice(0, 300) };
+        else body = { text: a.text || '음… 잘 모르겠어요.' };
         if (body.text) g.textInputs += 1;
         if (v.turn.input === 'text') g.requiredTextInputs += 1; // 조언 요청 턴(입력창만) — FR-05: 한 판 3회 이하
         r = await post(`/api/game/sessions/${id}/turn`, { turn: v.turn.n, ...body });
@@ -92,7 +96,7 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
         v = r.body;
       }
       if (v.stage === 'judge') {
-        const edited = persona.verdict === 'modify' ? `${v.mirror.returned || v.mirror.original} (조금 고침)`.slice(0, 300) : null;
+        const edited = persona.verdict === 'modify' && v.mirror.returned ? Array.from(`${v.mirror.returned} (조금 고침)`).slice(0, 300).join('') : null;
         r = await post(`/api/game/sessions/${id}/decision`, { verdict: persona.verdict, edited });
         v = r.body;
       }

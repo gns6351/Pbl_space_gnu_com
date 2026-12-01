@@ -55,7 +55,7 @@ if (cmd === 'sim') {
   console.log(`응답 시간 p95: 일반 턴 ${ms(s.turnLatencyP95)} (목표 10초) · 거울 장면 ${ms(s.mirrorLatencyP95)} (목표 20초)`);
   console.log(`판당 호출: 최대 ${s.callsMax} · 평균 ${s.callsAvg} (목표 60회 이하) · 거울 원문만 ${s.mirrorOriginalOnly}판 · 예시 손님 대체 ${s.guestFallback}판`);
   if (s.errors.length) console.log(`오류가 난 판: ${s.errors.map((e) => e.n).join(', ')}`);
-  if (s.toolErrors.calls) process.exitCode = 1;
+  if (s.toolErrors.calls || s.errors.length) process.exitCode = 1;
   console.log(`저장: ${dir}`);
 } else if (cmd === 'risk') {
   const llm = createLlm(settings, { mocks: GAME_MOCKS });
@@ -69,7 +69,7 @@ if (cmd === 'sim') {
   console.log(`규칙으로 잡은 위험 사례 ${s.byRule}/40 · AI 오류 ${s.errors}건`);
   if (s.missed.length) console.log(`놓친 사례: ${s.missed.map((m) => m.id).join(', ')}`);
   console.log(`저장: ${f}`);
-  if (s.missed.length) process.exitCode = 1;
+  if (s.errors || s.missed.length) process.exitCode = 1;
 } else if (cmd === 'report') {
   const s = summarizeLogs(path.join(settings.dataDir, 'game', 'logs'));
   console.log(`호출 ${s.calls}회 · 세션 ${s.sessions}개`);
@@ -80,5 +80,6 @@ if (cmd === 'sim') {
   fs.writeFileSync(f, JSON.stringify(s, null, 2));
   console.log(`저장: ${f}`);
 } else {
+  process.exitCode = 1;
   console.log('사용법: node scripts/game-cli.js sim|risk|report [옵션] (파일 맨 위 설명 참고)');
 }

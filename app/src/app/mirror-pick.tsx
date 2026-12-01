@@ -25,7 +25,7 @@ export default function MirrorPickScreen() {
     if (!picked) return;
     // 고른 말을 들고 거울이 비추는 화면으로. 반환 API는 그 화면에서 기다린다
         set({ highlight: picked.text, pickedHighlightId: picked.id, returned: null });
-    router.push('/mirror-reflect');
+    router.replace('/mirror-reflect');
   };
 
   return (
@@ -69,7 +69,7 @@ export default function MirrorPickScreen() {
                 />
               ) : null}
               <Text style={styles.before} numberOfLines={2}>손님: {h.guestBefore}</Text>
-              <Text style={styles.said}>"{h.text}"</Text>
+              <Text style={styles.said}>“{h.text}”</Text>
               {h.guestAfter ? <Text style={styles.before} numberOfLines={2}>손님: {h.guestAfter}</Text> : null}
             </Pressable>
           );

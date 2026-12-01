@@ -72,7 +72,7 @@ export default function MirrorReflectScreen() {
         ) : (
           <>
             <Waiting text="거울이 그 말을 비추고 있어요" />
-            <Text style={styles.said} numberOfLines={3}>"{s.highlight}"</Text>
+            <Text style={styles.said} numberOfLines={3}>“{s.highlight}”</Text>
             <Text style={styles.hint}>돌아올 말을 만드는 데 최대 20초 걸려요</Text>
           </>
         )}
