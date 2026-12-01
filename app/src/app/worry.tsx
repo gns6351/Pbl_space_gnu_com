@@ -96,7 +96,7 @@ export default function WorryScreen() {
         <Text style={styles.body}>털어놓은 고민을 닮은 손님이 상담소를 찾아올 거예요.</Text>
       </View>
 
-      {attempt.current || sending ? (
+      {sending || error ? (
         <Text style={styles.body}>{storeDialogue ? '이번 대화 서버 저장에 동의했어요.' : '이번 대화는 서버 파일에 저장하지 않아요.'}</Text>
       ) : (
         <Check checked={storeDialogue} onToggle={() => setStoreDialogue(!storeDialogue)} label="(선택) 이번 대화와 반환 카드를 서버에 30일 보관할게요" />

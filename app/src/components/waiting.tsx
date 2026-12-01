@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
@@ -7,7 +7,7 @@ import { CRAYON, HAND } from '@/theme/fonts';
 
 // 차례로 깜빡이는 점 세 개. 진행 정도를 숫자로 보여 주지 않는다.
 export function Dots({ color = C.muted, size = 7 }: { color?: string; size?: number }) {
-  const vals = useRef([0, 1, 2].map(() => new Animated.Value(0.25))).current;
+  const [vals] = useState(() => [0, 1, 2].map(() => new Animated.Value(0.25)));
   useEffect(() => {
     const loops = vals.map((v, i) =>
       Animated.loop(

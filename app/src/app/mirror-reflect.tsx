@@ -17,8 +17,8 @@ import { HAND } from '@/theme/fonts';
 export default function MirrorReflectScreen() {
   const { s, set } = useSession();
   const { playerId } = useProfile();
-  const pulse = useRef(new Animated.Value(0.7)).current;
-  const rid = useRef(newRequestId()).current; // 다시 시도해도 같은 요청 번호 (FR-12)
+  const [pulse] = useState(() => new Animated.Value(0.7));
+  const [rid] = useState(newRequestId); // 다시 시도해도 같은 요청 번호 (FR-12)
   const started = useRef(false);
   const alive = useRef(true);
   const [failed, setFailed] = useState('');
