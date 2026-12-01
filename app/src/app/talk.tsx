@@ -24,6 +24,7 @@ export default function TalkScreen() {
   const [pending, setPending] = useState<Pending | null>(null); // 서버 대답을 기다리는 내 말
   const [waiting, setWaiting] = useState(false);  // 기다리는 동안 입력 잠금 (FR-04)
   const [failed, setFailed] = useState('');
+  const endRid = useRef(newRequestId()).current; // 마무리를 다시 시도할 때 같은 요청 번호 (FR-12)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const v = s.game;
@@ -82,7 +83,7 @@ export default function TalkScreen() {
     setWaiting(true);
 
     try{
-      const next = await game.end(id);
+      const next = await game.end(id, endRid);
       set({ game: next });
       router.replace('/farewell');
     } catch (e) {
