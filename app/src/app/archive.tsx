@@ -47,7 +47,7 @@ export default function ArchiveScreen() {
           </View>
         ))
       )}
-      <Text style={styles.note}>저장에 동의한 카드만 이 폰 안에 남아요. 서버에는 저장되지 않아요.</Text>
+      <Text style={styles.note}>기기에 저장한 카드예요. 서버에 보관한 상담은 설정에서 삭제해요.</Text>
     </Screen>
   );
 }

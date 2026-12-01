@@ -15,6 +15,7 @@ export function createGameRouter({ settings, llm }) {
   const ai = createGameAi({ llm, settings, log: store.log });
   const router = express.Router();
   const busy = new Map(); // sessionId → { requestId, promise }
+  const creating = new Map();
   const createCache = new Map(); // playerId:requestId → 세션 생성 응답 (세션 생성 중복 방지)
 
   // 종료와 삭제는 이미 받아들인 변경의 저장까지 기다린다.
@@ -102,13 +103,19 @@ export function createGameRouter({ settings, llm }) {
     if (b.consent !== true) throw new flow.GameError('필수 안내에 동의해야 시작할 수 있어요', 422, { field: 'consent', code: 'CONSENT_REQUIRED' });
     const key = `${b.playerId}:${rid}`;
     if (createCache.has(key)) return res.status(201).json({ ...createCache.get(key), replayed: true });
-    const ctx = ctxNow();
-    const s = flow.newGameSession({ playerId: b.playerId, store: b.store === true, content: ctx.content, prompts: ctx.prompts });
-    await store.save(s);
-    const body = flow.publicView(s, ctx.content);
-    createCache.set(key, body);
-    if (createCache.size > 5000) createCache.delete(createCache.keys().next().value);
-    res.status(201).json(body);
+    if (creating.has(key)) return res.status(201).json({ ...await creating.get(key), replayed: true });
+    const task = (async () => {
+      const ctx = ctxNow();
+      const s = flow.newGameSession({ playerId: b.playerId, store: b.store === true, content: ctx.content, prompts: ctx.prompts });
+      await store.save(s);
+      const body = flow.publicView(s, ctx.content);
+      createCache.set(key, body);
+      if (createCache.size > 5000) createCache.delete(createCache.keys().next().value);
+      return body;
+    })();
+    creating.set(key, task);
+    try { res.status(201).json(await task); }
+    finally { creating.delete(key); }
   }));
 
   router.get('/sessions/:id', wrap(async (req, res) => {

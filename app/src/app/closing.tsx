@@ -83,7 +83,7 @@ export default function ClosingScreen() {
       {!hasCard && !originalOnly ? <Text style={[styles.body, { textAlign: 'center' }]}>오늘은 손님 이야기를 들어 준 날이에요.</Text> : null}
       {saveFailed && <SecondaryButton label="카드 저장 다시 시도" onPress={() => setSaveFailed(false)} />}
       <Text style={styles.note}>
-        {hasCard && s.saveConsent ? (cards.some((card) => card.id === id) ? '카드 보관함에 저장했어요.' : saveFailed ? '카드 저장에 실패했어요.' : '카드를 저장하고 있어요.') : !hasCard ? '돌아온 문장이 없어 카드를 남기지 않았어요.' : '저장에 동의하지 않아 카드는 남지 않아요.'}
+        {hasCard && s.saveConsent ? (cards.some((card) => card.id === id) ? '카드 보관함에 저장했어요.' : saveFailed ? '카드 저장에 실패했어요.' : '카드를 저장하고 있어요.') : !hasCard ? '돌아온 문장이 없어 카드를 남기지 않았어요.' : s.game?.store ? '반환 카드는 서버에 보관했어요.' : '저장에 동의하지 않아 카드는 남지 않아요.'}
       </Text>
     </Screen>
   );

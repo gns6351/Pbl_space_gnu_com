@@ -17,6 +17,15 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   const logDir = path.join(root, 'logs');
   const mem = new Map();
 
+  const cardWrites = new Map();
+  async function withCardWrite(playerId, change) {
+    const previous = cardWrites.get(playerId) ?? Promise.resolve();
+    const task = previous.catch(() => {}).then(change);
+    cardWrites.set(playerId, task);
+    try { return await task; }
+    finally { if (cardWrites.get(playerId) === task) cardWrites.delete(playerId); }
+  }
+
   const file = (id) => path.join(sessDir, `${id}.json`);
   async function writeJson(f, data) {
     await fsp.mkdir(path.dirname(f), { recursive: true });
@@ -27,7 +36,12 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
 
   async function get(id) {
     if (!ID.test(String(id))) return null;
-    if (mem.has(id)) { const s = mem.get(id); s._touched = Date.now(); return s; }
+    if (mem.has(id)) {
+      const s = mem.get(id);
+      if (s._expiresAt && Date.now() >= s._expiresAt) { mem.delete(id); return null; }
+      s._touched = Date.now();
+      return s;
+    }
     try {
       const s = JSON.parse(await fsp.readFile(file(id), 'utf8'));
       mem.set(id, Object.assign(s, { _touched: Date.now() }));
@@ -38,6 +52,12 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   async function save(s) {
     s.updatedAt = new Date().toISOString();
     s._touched = Date.now();
+    if (!s.consent.store && ENDED.has(s.stage) && s._expiresAt === undefined) {
+      const delay = endedGraceMinutes * 60_000;
+      s._expiresAt = Date.now() + delay;
+      const id = s.id;
+      setTimeout(() => mem.delete(id), delay).unref();
+    }
     mem.set(s.id, s);
     if (s.consent.store) {
       const { _touched, ...data } = s;
@@ -73,18 +93,22 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   const cardFile = (playerId) => path.join(cardDir, `${playerId}.json`);
   async function cards(playerId) {
     if (!PLAYER.test(String(playerId))) return [];
-    try { return JSON.parse(await fsp.readFile(cardFile(playerId), 'utf8')).cards; } catch { return []; }
+    try { return JSON.parse(await fsp.readFile(cardFile(playerId), 'utf8')).cards; } catch (err) { if (err.code === 'ENOENT') return []; throw err; }
   }
   async function addCard(card) {
-    const list = await cards(card.playerId);
-    list.push(card);
-    await writeJson(cardFile(card.playerId), { cards: list });
+    return withCardWrite(card.playerId, async () => {
+      const list = await cards(card.playerId);
+      list.push(card);
+      await writeJson(cardFile(card.playerId), { cards: list });
+    });
   }
   async function removeCard(playerId, cardId) {
-    const list = await cards(playerId);
-    const next = list.filter((c) => c.id !== cardId);
-    if (next.length !== list.length) await writeJson(cardFile(playerId), { cards: next });
-    return next.length !== list.length;
+    return withCardWrite(playerId, async () => {
+      const list = await cards(playerId);
+      const next = list.filter((c) => c.id !== cardId);
+      if (next.length !== list.length) await writeJson(cardFile(playerId), { cards: next });
+      return next.length !== list.length;
+    });
   }
 
   // ---- 보관 기간(FR-01): 만든 지 days일이 지난 저장 세션과 카드를 지운다 ----
@@ -104,10 +128,12 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
     for (const f of await fsp.readdir(cardDir).catch(() => [])) {
       if (!f.endsWith('.json')) continue;
       try {
-        const file2 = path.join(cardDir, f);
+        await withCardWrite(f.slice(0, -5), async () => {
+          const file2 = path.join(cardDir, f);
         const list = JSON.parse(await fsp.readFile(file2, 'utf8')).cards;
         const keep = list.filter((c) => !old(c.createdAt));
         if (keep.length !== list.length) { cardsRemoved += list.length - keep.length; if (keep.length) await writeJson(file2, { cards: keep }); else await fsp.rm(file2, { force: true }); }
+        });
       } catch { /* 건너뜀 */ }
     }
     return { sessions, cards: cardsRemoved };
@@ -127,7 +153,7 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   function sweep(now = Date.now()) {
     for (const [id, s] of mem) {
       const idle = now - (s._touched || 0);
-      if (!s.consent.store && ENDED.has(s.stage) && idle > endedGraceMinutes * 60_000) mem.delete(id);
+      if (s._expiresAt !== undefined && now >= s._expiresAt) mem.delete(id);
       else if (idle > ttlMinutes * 60_000) mem.delete(id);
     }
   }
