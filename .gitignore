@@ -12,8 +12,8 @@ app/dist/
 app/web-build/
 
 # AI 서버: 플레이어 대화 기록·임시 파일
-data/
-data-*/
+ai-server/data/
+ai-server/data-*/
 .tmp/
 
 # 그림 원본 보관 (커밋하지 않음)
