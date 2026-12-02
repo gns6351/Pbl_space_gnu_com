@@ -2,10 +2,57 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 // 지훈님 AI 서버(ai-server)와 주고받는 부분. 문서: ai-server/docs/api.md
-// 서버 주소는 app/.env 의 EXPO_PUBLIC_API_URL (에뮬레이터: http://10.0.2.2:3000/api/game)
-const BASE = Platform.OS === 'web'
-    ? '/api/game'
-    : (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+// 서버 주소
+//   웹: 같은 주소의 /api/game (Expo 서버가 AI 서버로 전달)
+//   앱: 설정 화면에서 넣은 주소 → 없으면 빌드할 때 넣은 EXPO_PUBLIC_API_URL
+//       개발: app/.env (에뮬레이터: http://10.0.2.2:3000/api/game), APK: EAS 환경 변수 또는 설정 화면 (README)
+const IS_WEB = Platform.OS === 'web';
+const BUILD_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+const KEY_SERVER = 'mirror.serverUrl';
+let base: string | null = null;
+
+/** 서버 주소를 설정 화면에서 바꿀 수 있는지 (웹은 같은 주소를 쓰므로 바꾸지 않는다) */
+export const canChangeServer = !IS_WEB;
+
+/** 지금 쓰는 서버 주소 ('' = 설정 안 됨) */
+export async function getServerUrl(): Promise<string> {
+    if (IS_WEB) return '/api/game';
+    if (base !== null) return base;
+    const url = (await AsyncStorage.getItem(KEY_SERVER).catch(() => null)) || BUILD_BASE;
+    base = url;
+    return url;
+}
+
+/** 입력한 주소를 API 주소로 맞춘다. 192.168.0.10 → http://192.168.0.10:3000/api/game. 형식이 틀리면 null */
+export function normalizeServerUrl(input: string): string | null {
+    const m = /^(https?:\/\/)?([A-Za-z0-9.-]+)(:\d{1,5})?(\/\S*)?$/i.exec(input.trim());
+    if (!m) return null;
+    const scheme = (m[1] || 'http://').toLowerCase();
+    const port = m[3] || (m[1] ? '' : ':3000');
+    const path = m[4] && m[4] !== '/' ? m[4].replace(/\/+$/, '') : '/api/game';
+    return scheme + m[2] + port + path;
+}
+
+/** 설정 화면에서 주소를 바꾼다. '' 이면 빌드할 때 넣은 주소로 되돌린다 */
+export async function setServerUrl(url: string) {
+    if (url) await AsyncStorage.setItem(KEY_SERVER, url);
+    else await AsyncStorage.removeItem(KEY_SERVER);
+    base = url || BUILD_BASE;
+}
+
+/** 이 주소에 거울상담소 서버가 있는지 확인한다 */
+export async function checkServer(url: string): Promise<boolean> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+        const res = await fetch(url + '/config', { signal: ctrl.signal });
+        return res.ok && Array.isArray((await res.json())?.examples);
+    } catch {
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 // 이 시간 안에 응답이 없으면 실패로 본다 (ms). 거울 장면은 서버가 20초 안에 끝낸다
 const TIMEOUT_MS = 30000;
@@ -87,12 +134,13 @@ export const newRequestId = () => `r-${Date.now().toString(36)}-${randomPart()}`
 
 // ---------- 서버 호출 ----------
 async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<T> {
-    if (!BASE) throw new GameError(503, '앱에서 사용할 상담소 서버 주소를 설정해 주세요.', 'API_CONFIG');
+    const server = await getServerUrl();
+    if (!server) throw new GameError(503, '서버 주소가 아직 없어요. 설정 → 서버 주소에서 넣어 주세요.', 'API_CONFIG');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
     try {
-        const res = await fetch(BASE + path, {
+        const res = await fetch(server + path, {
             method,
             headers: { 'Content-Type': 'application/json', 'x-player-id': await getDeviceId() },
             body: body ? JSON.stringify(body) : undefined,
