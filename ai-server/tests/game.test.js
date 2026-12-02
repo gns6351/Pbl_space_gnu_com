@@ -625,3 +625,17 @@ test('거울 의미 점검의 필수 판정이 빠지면 통과하지 않는다'
   delete check.forcing;
   assert.equal(judgeCheck(JSON.stringify(check)).valid, false);
 });
+
+test('만료된 접수의 생성 요청을 다시 보내도 삭제된 판을 돌려주지 않는다', async () => {
+  const t = await boot();
+  try {
+    const payload = { playerId: P, consent: true, store: false, requestId: rid() };
+    const first = (await t.post('/api/game/sessions', payload)).body;
+    assert.equal((await t.post('/api/game/sessions', payload)).body.id, first.id);
+    t.app.locals.game.store.sweep(Date.now() + 121 * 60_000);
+    const retries = await Promise.all([t.post('/api/game/sessions', payload), t.post('/api/game/sessions', payload)]);
+    assert.equal(retries[0].status, 201);
+    assert.notEqual(retries[0].body.id, first.id);
+    assert.equal(retries[0].body.id, retries[1].body.id);
+  } finally { await t.close(); }
+});

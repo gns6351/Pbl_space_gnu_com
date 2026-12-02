@@ -1,8 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 // 지훈님 AI 서버(ai-server)와 주고받는 부분. 문서: ai-server/docs/api.md
 // 서버 주소는 app/.env 의 EXPO_PUBLIC_API_URL (에뮬레이터: http://10.0.2.2:3000/api/game)
-const BASE = process.env.EXPO_PUBLIC_API_URL ?? '';
+const BASE = Platform.OS === 'web'
+    ? '/api/game'
+    : (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
 
 // 이 시간 안에 응답이 없으면 실패로 본다 (ms). 거울 장면은 서버가 20초 안에 끝낸다
 const TIMEOUT_MS = 30000;
@@ -84,6 +87,7 @@ export const newRequestId = () => `r-${Date.now().toString(36)}-${randomPart()}`
 
 // ---------- 서버 호출 ----------
 async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<T> {
+    if (!BASE) throw new GameError(503, '앱에서 사용할 상담소 서버 주소를 설정해 주세요.', 'API_CONFIG');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
@@ -96,7 +100,10 @@ async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, b
         });
 
         if (res.status === 204) return {} as T;
-        const data = res.ok ? await res.json() : await res.json().catch(() => ({}));
+        const data = await res.json().catch(() => null);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new GameError(res.status, '상담소 서버 응답을 읽을 수 없어요. 서버 주소와 실행 상태를 확인해 주세요.', 'API_RESPONSE');
+        }
         if (!res.ok) throw new GameError(res.status, data.error ?? '', data.code, data.retryable === true);
         return data as T;
 

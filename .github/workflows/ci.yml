@@ -27,7 +27,7 @@ jobs:
       - run: npm test   # 모의 AI로 실행(API 키 불필요)
 
   app:
-    name: 앱 타입 검사
+    name: 앱 빌드 및 웹 접수 검사
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,3 +44,28 @@ jobs:
       - run: npx expo install eslint eslint-config-expo --dev
       - run: npm run lint
       - run: npx expo export --platform android
+      - run: npx expo export --platform web
+      - name: Expo 웹 API로 모의 상담 실행
+        env:
+          LLM_MODE: mock
+          PORT: 13000
+          MIRROR_API_ORIGIN: http://127.0.0.1:13000
+          DATA_DIR: ${{ runner.temp }}/mirror-web-data
+        run: |
+          npm ci --prefix ../ai-server
+          node ../ai-server/src/server.js > "$RUNNER_TEMP/mirror-ai.log" 2>&1 &
+          ai_pid=$!
+          npx expo start --web --port 18081 > "$RUNNER_TEMP/mirror-expo.log" 2>&1 &
+          expo_pid=$!
+          cleanup() {
+            local status=$?
+            if [ "$status" -ne 0 ]; then
+              cat "$RUNNER_TEMP/mirror-ai.log" "$RUNNER_TEMP/mirror-expo.log"
+            fi
+            kill "$ai_pid" "$expo_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 --max-time 15 http://127.0.0.1:13000/health > /dev/null
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 --max-time 30 http://127.0.0.1:18081/api/game/config > /dev/null
+          curl -fsS --max-time 30 http://127.0.0.1:18081/ > /dev/null
+          npm run sim --prefix ../ai-server -- --base http://127.0.0.1:18081 --games 3 --personas short

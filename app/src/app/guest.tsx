@@ -59,7 +59,7 @@ export default function GuestScreen() {
     try {
       const v = await game.start(id, rids.current.start);
       set({ game: v});
-      router.push('/talk');
+      router.replace('/talk');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
