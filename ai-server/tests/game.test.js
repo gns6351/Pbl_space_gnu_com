@@ -639,3 +639,54 @@ test('만료된 접수의 생성 요청을 다시 보내도 삭제된 판을 돌
     assert.equal(retries[0].body.id, retries[1].body.id);
   } finally { await t.close(); }
 });
+test('FR-09: 수정은 실제로 고친 문장이 있을 때만, 다른 판단에는 수정본을 붙일 수 없고, 원문만 보인 판은 수정 불가', async () => {
+  const t = await boot();
+  try {
+    const { id, v } = await toMirror(t, '[TEST] 하나씩 해 봐요');
+    const m = (await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id })).body;
+    const draft = m.mirror.returned;
+    assert.ok(draft);
+    const decide = (body) => t.post(`/api/game/sessions/${id}/decision`, { requestId: rid(), ...body });
+    let r = await decide({ verdict: 'modify' });
+    assert.deepEqual([r.status, r.body.reason], [422, 'modify_needs_edit']);
+    r = await decide({ verdict: 'modify', edited: draft });
+    assert.deepEqual([r.status, r.body.reason], [422, 'modify_needs_edit'], '한 글자도 안 바꾸면 수정이 아님');
+    r = await decide({ verdict: 'accept', edited: '[TEST] 나는 천천히 해 볼 수 있다' });
+    assert.deepEqual([r.status, r.body.reason], [422, 'edited_needs_modify']);
+    assert.equal((await raw(t, id)).stage, 'judge', '거절된 판단은 상태를 바꾸지 않음');
+    r = await decide({ verdict: 'accept', edited: draft });
+    assert.equal(r.body.stage, 'done');
+    assert.deepEqual([r.body.decision.verdict, r.body.decision.edited, r.body.decision.final], ['accept', null, draft]);
+
+    const o = await toMirror(t, '[TEST] #mirrorfail 하나씩 해 봐요');
+    const om = (await t.post(`/api/game/sessions/${o.id}/mirror`, { requestId: rid(), highlightId: o.v.mirrorOptions[0].id })).body;
+    assert.equal(om.mirror.shown, 'original_only');
+    r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'modify' });
+    assert.equal(r.status, 422);
+    r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'hold' });
+    assert.deepEqual([r.body.stage, r.body.decision.verdict, r.body.decision.edited], ['done', 'hold', null]);
+  } finally { await t.close(); }
+});
+
+test('NFR-08: 모델이 추론 옵션을 거부해 다시 보낸 요청도 판당 호출 수와 로그에 들어감', async () => {
+  let requests = 0;
+  const gem = { models: { async generateContent(req) {
+    requests += 1;
+    if (req.config.thinkingConfig) throw Object.assign(new Error('thinking level is not supported for this model'), { status: 400 });
+    const c = req.contents;
+    if (/손님을 만드는 도구/.test(c)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }] }) };
+    if (/위험 신호가 있는지/.test(c)) return { text: '{"risk": false}' };
+    return { text: JSON.stringify({ reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
+  } } };
+  const t = await boot({ llmModeEnv: 'live', apiKey: 'k', thinking: 'low' }, { geminiClient: gem });
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const { id } = await newGame(t);
+    await turn(t, id, { turn: 1, choiceId: (await t.get(`/api/game/sessions/${id}`)).body.turn.choices[0].id });
+    const s = await raw(t, id);
+    assert.equal(s.ai.calls, requests, 'Gemini로 간 요청 수 = 판당 호출 수');
+    assert.equal(s.ai.log.length, requests);
+    assert.equal(s.ai.log.filter((x) => x.error === 'THINKING_UNSUPPORTED').length, 1);
+  } finally { console.warn = warn; await t.close(); }
+});

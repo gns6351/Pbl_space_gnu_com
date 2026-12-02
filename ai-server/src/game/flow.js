@@ -224,13 +224,17 @@ export async function decide(s, d, ctx) {
     if (hits.length) { toHelp(s, { stage: 'judge', source: 'rule', hits }); return; }
   }
   const aiDraft = s.mirror.self;
-  s.decision = { verdict: d.verdict, aiDraft, edited, final: edited ?? aiDraft ?? s.mirror.original, at: now() };
+  // FR-09: '수정'은 문장을 실제로 고쳤을 때만, 다른 판단에는 수정본을 붙이지 않는다 (판단과 기록이 어긋나지 않게)
+  const changed = edited != null && edited !== String(aiDraft ?? '').trim();
+  if (d.verdict === 'modify' && !changed) throw new GameError('고친 문장을 입력해 주세요', 422, { field: 'edited', reason: 'modify_needs_edit' });
+  if (d.verdict !== 'modify' && changed) throw new GameError('문장을 고쳤다면 수정으로 골라 주세요', 422, { field: 'verdict', reason: 'edited_needs_modify' });
+  s.decision = { verdict: d.verdict, aiDraft, edited: changed ? edited : null, final: changed ? edited : aiDraft ?? s.mirror.original, at: now() };
   s.stage = 'done';
   // FR-11: 저장 동의 시에만 반환 문장 카드를 보관
   if (s.consent.store && aiDraft != null) {
     const card = {
       id: crypto.randomUUID(), sessionId: s.id, playerId: s.playerId, createdAt: now(),
-      worry: s.worry.text, guest: s.guest.card.name, advice: s.mirror.original, returned: aiDraft, edited, final: s.decision.final, verdict: d.verdict,
+      worry: s.worry.text, guest: s.guest.card.name, advice: s.mirror.original, returned: aiDraft, edited: s.decision.edited, final: s.decision.final, verdict: d.verdict,
     };
     await ctx.store.addCard(card);
     s.cardId = card.id;

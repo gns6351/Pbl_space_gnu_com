@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage, game, isSessionGone, newRequestId } from '@/api/game';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -28,6 +28,11 @@ export default function MirrorCompareScreen() {
   const [text, setText] = useState(s.returned ?? s.highlight ?? '');
   const [decision, setDecision] = useState<(typeof DECISIONS)[number]['key'] | null>(null);
   const failed = s.returned === null;
+  const returned = s.returned ?? '';
+  // FR-09: 문장을 실제로 고쳤을 때만 '고쳐서 받기'. 고치면 판단이 '고쳐서 받기'로 바뀐다
+  const changed = !failed && text.trim() !== returned.trim();
+  const options = failed ? DECISIONS.filter((d) => d.key !== '수정') : DECISIONS; // 원문만 보이면 고칠 수 없다
+  const [inputHeight, setInputHeight] = useState<number | null>(null); // 웹은 여러 줄 입력칸이 저절로 늘지 않는다
   const fit = mirrorFit(text.length); // 점검 실패: 새 문장 없이 원문만
 
   const [sending, setSending] = useState(false);
@@ -43,7 +48,8 @@ export default function MirrorCompareScreen() {
     setError('');
     try {
       if (!failed && !text.trim()) { setError('받아들일 문장을 입력해 주세요.'); return; }
-      const edited = !failed && text.trim() !== s.returned ? text.trim() : undefined;
+      if (decision === '수정' && !changed) { setError('문장을 고친 뒤 고쳐서 받기를 골라 주세요.'); return; }
+      const edited = changed ? text.trim() : undefined;
       const v = await game.decision(s.game.id, VERDICT[decision], edited, decisionRid);
       if (v.stage === 'help') {
         set({ game: v });
@@ -66,6 +72,14 @@ export default function MirrorCompareScreen() {
     }
   };
 
+  const edit = (value: string) => {
+    setText(value);
+    if (value.trim() !== returned.trim()) setDecision('수정');
+    else if (decision === '수정') setDecision(null);
+  };
+
+  if (!s.game) return <Redirect href="/" />; // 웹에서 새로고침하면 판 정보가 없다
+
   return (
     <Screen
       step="거울 2/2"
@@ -86,11 +100,12 @@ export default function MirrorCompareScreen() {
           <Text style={styles.mirrorLabel}>{failed ? '거울에 비친 말' : '거울이 돌려준 말'}</Text>
           <TextInput
             value={text}
-            onChangeText={setText}
+            onChangeText={edit}
+            onContentSizeChange={(e) => setInputHeight(e.nativeEvent.contentSize.height)}
             editable={!failed && !sending}
             multiline
             accessibilityLabel={failed ? '손님에게 한 말 원문' : '거울이 돌려준 말'}
-            style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.62 }]}
+            style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.62 }, Platform.OS === 'web' && inputHeight ? { height: inputHeight } : null]}
           />
         </Mirror>
         <Text style={styles.hint}>
@@ -99,16 +114,28 @@ export default function MirrorCompareScreen() {
       </View>
       <Text style={styles.question}>이 말을 나에게 어떻게 할까요?</Text>
       <View style={styles.grid}>
-        {DECISIONS.map((d) => (
-          <View key={d.key} style={{ width: '48%' }}>
-            {decision === d.key ? (
-              <PrimaryButton label={d.label} onPress={() => setDecision(d.key)} />
-            ) : (
-              <SecondaryButton label={d.label} onPress={() => setDecision(d.key)} />
-            )}
-          </View>
-        ))}
+        {options.map((d) => {
+          // 고친 문장은 '고쳐서 받기'로만, 고치지 않았으면 '고쳐서 받기'를 고를 수 없다
+          const off = sending || (d.key === '수정' ? !changed : changed);
+          return (
+            <View key={d.key} style={{ width: '48%' }}>
+              {decision === d.key ? (
+                <PrimaryButton label={d.label} onPress={() => setDecision(d.key)} disabled={off} />
+              ) : (
+                <SecondaryButton label={d.label} onPress={() => setDecision(d.key)} disabled={off} />
+              )}
+            </View>
+          );
+        })}
       </View>
+      {changed ? (
+        <>
+          <Text style={styles.hint}>{"고친 문장은 '고쳐서 받기'로 기록돼요. 다른 선택을 하려면 원래 문장으로 되돌려 주세요."}</Text>
+          <SecondaryButton label="원래 문장으로 되돌리기" disabled={sending} onPress={() => edit(returned)} />
+        </>
+      ) : !failed ? (
+        <Text style={styles.hint}>{"'고쳐서 받기'는 거울 속 문장을 고치면 고를 수 있어요"}</Text>
+      ) : null}
       <Text style={styles.hint}>어떤 선택이든 똑같이 오늘 상담의 마무리로 기록돼요</Text>
     </Screen>
   );

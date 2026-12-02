@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +20,7 @@ export default function MirrorPickScreen() {
   const options = s.game?.mirrorOptions ?? []; // 서버가 준 기록장 (직접 쓴 조언들)
   const [pickedId, setPickedId] = useState<string | null>(options.length === 1 ? options[0].id : null);
   const picked = options.find((h) => h.id === pickedId) ?? null;
+  if (!s.game || options.length === 0) return <Redirect href="/" />; // 웹에서 새로고침하면 판 정보가 없다
 
   const go = () => {
     if (!picked) return;

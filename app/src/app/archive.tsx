@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/components/buttons';
 import { Screen } from '@/components/screen';
 import { useProfile } from '@/state/profile';
+import { useStartGame } from '@/state/use-start-game';
 import { C, glow } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
 import { CrayonFrame, plain } from '@/components/crayon';
@@ -17,6 +18,7 @@ function formatDate(iso: string) {
 // 08 카드 보관함 (FR-14). 기기에만 저장된 카드를 보여 주고 지울 수 있다.
 export default function ArchiveScreen() {
   const { cards, removeCard } = useProfile();
+  const start = useStartGame();
 
   return (
     <Screen
@@ -24,7 +26,7 @@ export default function ArchiveScreen() {
       action="닫기"
       onAction={() => router.back()}
       glowAt="50% 10%"
-      footer={<PrimaryButton label="새 상담 시작하기" onPress={() => router.replace('/')} />}>
+      footer={<PrimaryButton label="새 상담 시작하기" onPress={start} />}>
       <View style={{ gap: 6 }}>
         <Text style={styles.title}>거울이 돌려준 말들</Text>
       </View>
@@ -39,6 +41,9 @@ export default function ArchiveScreen() {
               {c.decision ? <Text style={[styles.metaText, i === 0 && { color: '#3E5366' }]}>{c.decision}</Text> : null}
             </View>
             <Text style={[styles.text, i === 0 && { color: C.onGlass }]}>{c.text}</Text>
+            {c.advice ? (
+              <Text style={[styles.worry, i === 0 && { color: '#3E5366' }]}>손님에게 한 말: {c.advice}</Text>
+            ) : null}
             <Text style={[styles.worry, i === 0 && { color: '#3E5366' }]} numberOfLines={1}>
               처음 걱정: {c.worry}
             </Text>

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -25,6 +25,7 @@ type Mode = 'write' | 'example';
 // 02 접수 · 걱정 입력 (FR-02: 5~300자 또는 예시 3종)
 export default function WorryScreen() {
   const { set } = useSession();
+  const { from } = useLocalSearchParams<{ from?: string }>(); // 동의 화면에서 바로 왔으면 접수 2/2
   const { consent } = useProfile();
   const [storeDialogue, setStoreDialogue] = useState(false);
   const [mode, setMode] = useState<Mode>('write');
@@ -85,7 +86,7 @@ export default function WorryScreen() {
 
   return (
     <Screen
-      step="접수"
+      step={from === 'consent' ? '접수 2/2' : '접수'}
       footer={
         sending ? (
           <Waiting text="손님이 상담소로 오고 있어요" />

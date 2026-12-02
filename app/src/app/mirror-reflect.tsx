@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
@@ -65,6 +65,8 @@ export default function MirrorReflectScreen() {
       alive.current = false;
     };
   }, [reflect]);
+
+  if (!s.game || !s.pickedHighlightId) return <Redirect href="/" />; // 웹에서 새로고침하면 판 정보가 없다
 
   return (
     <Screen step="거울" glowAt="50% 40%">

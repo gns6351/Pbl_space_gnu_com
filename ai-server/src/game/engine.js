@@ -17,8 +17,15 @@ export function createGameAi({ llm, settings, log }) {
     return async (kind, prompt, vars, opts) => {
       if (session.ai.calls >= cap) return { error: 'CALL_CAP' };
       session.ai.calls += 1;
-      const r = await ask(kind, prompt, vars, opts);
+      // 모델이 추론 옵션을 거부해 다시 보내는 경우도 한 번의 호출로 센다. 상한에 여유가 있을 때만 다시 보낸다 (NFR-08)
+      const r = await ask(kind, prompt, vars, { ...opts, allowRetry: session.ai.calls < cap });
       const c = calls.at(-1);
+      if (c.extraCalls) {
+        session.ai.calls += c.extraCalls;
+        const rejected = { at: c.at, kind, model: c.model, responseModel: null, latencyMs: null, tokens: null, valid: false, error: 'THINKING_UNSUPPORTED' };
+        session.ai.log.push(rejected);
+        log({ session: session.id, prompt: c.prompt, ...rejected });
+      }
       const tokens = c.usage?.totalTokenCount ?? null;
       const meta = { at: c.at, kind, model: c.model, responseModel: c.responseModel || null, latencyMs: c.latencyMs, tokens, valid: c.valid, error: c.error || null };
       session.ai.log.push(meta);

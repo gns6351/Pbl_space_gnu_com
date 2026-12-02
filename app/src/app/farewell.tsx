@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { Bubble } from '@/components/bubble';
@@ -13,6 +13,7 @@ import { HAND } from '@/theme/fonts';
 // 04-3 손님 배웅. 조언이 적절했는지와 상관없이 모든 판에서 편해진 표정으로 배웅한다.
 export default function FarewellScreen() {
   const { s } = useSession();
+  if (!s.game) return <Redirect href="/" />; // 웹에서 새로고침하면 판 정보가 없다
   // 서버가 조언이 있었으면 mirror, 없었으면 done 단계를 준다.
   const hasAdvice = s.game?.stage === 'mirror';
   const next = () => router.replace(hasAdvice ? '/mirror-pick' : '/closing');

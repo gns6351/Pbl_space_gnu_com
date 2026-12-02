@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -34,11 +34,12 @@ export default function ClosingScreen() {
   useEffect(() => {
     if (!id || !hasCard || !s.saveConsent || savedId.current || saveFailed) return;
     savedId.current = 'pending';
-    addCard({ id, worry: s.worry, text: s.returned ?? '', decision: s.decision ? LABEL[s.decision] : null }).catch(() => { savedId.current = null; setSaveFailed(true); });
-  }, [id, saveFailed, hasCard, s.saveConsent, s.worry, s.returned, s.decision, addCard]);
+    addCard({ id, worry: s.worry, text: s.returned ?? '', advice: s.highlight ?? undefined, decision: s.decision ? LABEL[s.decision] : null }).catch(() => { savedId.current = null; setSaveFailed(true); });
+  }, [id, saveFailed, hasCard, s.saveConsent, s.worry, s.returned, s.highlight, s.decision, addCard]);
 
   const restart = () => {
     reset();
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/');
   };
 
@@ -53,6 +54,8 @@ export default function ClosingScreen() {
       notify('기록을 삭제하지 못했어요', errorMessage(error));
     } finally { setDeleting(false); }
   };
+
+  if (!id) return <Redirect href="/" />; // 웹에서 새로고침하면 판 정보가 없다
 
   return (
     <Screen
@@ -81,6 +84,12 @@ export default function ClosingScreen() {
           </Mirror>
         )}
       </View>
+      {hasCard ? (
+        <View style={styles.original}>
+          <Text style={styles.originalLabel}>손님에게 한 말 · 원문</Text>
+          <Text style={styles.originalText}>{s.highlight}</Text>
+        </View>
+      ) : null}
       {!hasCard && !originalOnly ? <Text style={[styles.body, { textAlign: 'center' }]}>오늘은 손님 이야기를 들어 준 날이에요.</Text> : null}
       {saveFailed && <SecondaryButton label="카드 저장 다시 시도" onPress={() => setSaveFailed(false)} />}
       <Text style={styles.note}>
@@ -96,4 +105,7 @@ const styles = StyleSheet.create({
   mirrorLabel: { fontSize: 17, fontFamily: HAND, color: '#3E5366', textAlign: 'center' },
   mirrorText: { color: C.onGlass, textAlign: 'center' },
   note: { fontSize: 14, color: C.sub, textAlign: 'center' },
+  original: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: 'rgba(255,255,255,0.04)', gap: 2 },
+  originalLabel: { fontSize: 14, fontWeight: '500', color: C.sub },
+  originalText: { fontSize: 14, lineHeight: 21, color: C.text },
 });
