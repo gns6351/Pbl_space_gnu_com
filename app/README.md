@@ -38,6 +38,16 @@ Expo가 출력한 웹 주소에서 상담을 시작합니다. 웹 앱은 같은 
    npx expo start -c   # a: 안드로이드 에뮬레이터, QR: 폰의 Expo Go
    ```
 
+## APK 만들기 (GitHub Actions, 가장 빠름)
+
+Expo 계정 없이 GitHub 서버에서 빌드합니다. 저장소가 공개라 무료이고 대기열이 없습니다(15~25분).
+
+1. GitHub 저장소의 **Actions** 탭 → 왼쪽 **Android APK** → **Run workflow**
+   - `api_url`: 비워 두면 앱의 **설정 → 서버 주소**에서 넣습니다. 배포한 서버가 있으면 그 주소를 넣어 둡니다.
+   - `abis`: 기본값은 64비트·32비트 폰 모두. 64비트만이면 `arm64-v8a` (조금 빠름)
+2. 실행이 끝나면 그 실행 페이지 맨 아래 **Artifacts**에서 받습니다(zip 안에 APK). 14일 동안 보관됩니다.
+3. 테스트용 서명이라 다른 방법(EAS 등)으로 만든 APK가 설치돼 있으면 먼저 지우고 설치합니다.
+
 ## APK 만들기 (EAS Build)
 
 폰에 설치할 APK는 Expo 서버에서 빌드합니다. PC에 Android Studio가 없어도 됩니다. 설정은 `eas.json`의 `preview`에 있습니다. 패키지 이름은 `kr.ac.gnu.mirrorcounsel`입니다.
