@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { errorMessage, game, newRequestId } from '@/api/game';
+import { errorMessage, game, isSessionGone, newRequestId } from '@/api/game';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Mirror, mirrorFit, mirrorPanel } from '@/components/mirror';
 import { Screen } from '@/components/screen';
 import { playerImage } from '@/data/players';
 import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
+import { useQuitGame } from '@/state/use-quit-game';
 import { C } from '@/theme/colors';
 import { CrayonFrame, plain } from '@/components/crayon';
 import { CRAYON, HAND } from '@/theme/fonts';
@@ -31,6 +32,8 @@ export default function MirrorCompareScreen() {
 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
+  const quit = useQuitGame();
   const decisionRid = useRef(newRequestId()).current; // 다시 시도할 때 같은 요청 번호 (FR-12)
 
   // 판단을 서버에 보낸다 (FR-09). 문장을 고쳤으면 고친 문장도 함께
@@ -56,6 +59,7 @@ export default function MirrorCompareScreen() {
       set({ game: v, decision: choice.key, returned: stored.aiDraft === null ? null : stored.final });
       router.replace('/closing');
     } catch (e) {
+      setGone(isSessionGone(e));
       setError(errorMessage(e));
     } finally {
       setSending(false);
@@ -69,7 +73,7 @@ export default function MirrorCompareScreen() {
       footer={
         <>
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <PrimaryButton label={sending ? '기록하는 중…' : error ? '다시 시도하기' : '마무리하기'} onPress={finish} disabled={!decision || sending} />
+          <PrimaryButton label={sending ? '기록하는 중…' : gone ? '처음부터 다시 시작' : error ? '다시 시도하기' : '마무리하기'} onPress={gone ? quit : finish} disabled={(!decision && !gone) || sending} />
         </>
       }>
 

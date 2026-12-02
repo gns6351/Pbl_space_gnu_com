@@ -104,11 +104,17 @@ export class GameError extends Error {
 }
 
 /** 실패를 화면에 보여 줄 짧은 안내로 바꾼다 */
+// 서버에 이 판이 없음 (서버를 다시 켜서 저장 안 한 판이 사라진 경우 등). 다시 시도해도 소용없으니 새 판을 시작한다 (api.md: 404 → 새 판 시작)
+export function isSessionGone(e: unknown): boolean {
+    return e instanceof GameError && e.code === 'NOT_FOUND';
+}
+
 export function errorMessage(e: unknown): string {
     if (!(e instanceof GameError)) return '연결이 잠깐 끊겼어요. 다시 시도해 주세요.';
     if (e.code === 'TIMEOUT') return '응답이 평소보다 오래 걸리고 있어요. 다시 시도해 주세요.';
     if (e.status === 0) return '상담소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
     if (e.code === 'AI_RETRY') return '손님이 잠깐 생각에 잠겼어요. 다시 시도해 주세요.';
+    if (isSessionGone(e)) return '이 상담은 더 이어 갈 수 없어요. 서버가 다시 켜졌을 수 있어요. 처음부터 다시 시작해 주세요.';
     return e.message || '상담소에 잠깐 문제가 생겼어요. 다시 시도해 주세요.';
 }
 

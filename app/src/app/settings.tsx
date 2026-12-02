@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { canChangeServer, checkServer, deleteSession, errorMessage, getServerUrl, listSavedSessions, normalizeServerUrl, SavedSession, setServerUrl } from '@/api/game';
 import { SecondaryButton } from '@/components/buttons';
@@ -11,6 +11,7 @@ import { useProfile } from '@/state/profile';
 import { C } from '@/theme/colors';
 import { CrayonFrame, plain } from '@/components/crayon';
 import { CRAYON } from '@/theme/fonts';
+import { notify } from '@/components/notify';
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -72,7 +73,7 @@ export default function SettingsScreen() {
               </View>
               <Switch
                 value={consent.saveCards}
-                onValueChange={(value) => setSaveCards(value).catch(() => Alert.alert('저장 설정을 바꾸지 못했어요', '다시 시도해 주세요.'))}
+                onValueChange={(value) => setSaveCards(value).catch(() => notify('저장 설정을 바꾸지 못했어요', '다시 시도해 주세요.'))}
                 accessibilityLabel="돌려받은 문장 카드 저장"
                 trackColor={{ false: C.borderStrong, true: C.ice }}
                 thumbColor={C.text}
@@ -85,7 +86,7 @@ export default function SettingsScreen() {
                 <Text style={styles.body}>동의를 철회하면 다음 상담을 시작할 때 다시 동의를 물어요. 보관한 카드는 그대로 남아요.</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <View style={{ flex: 1 }}><SecondaryButton label="취소" onPress={() => setConfirm(null)} /></View>
-                  <View style={{ flex: 1 }}><SecondaryButton label="철회하기" tone="danger" onPress={async () => { try { await withdraw(); setConfirm(null); } catch { Alert.alert('동의 철회에 실패했어요', '다시 시도해 주세요.'); } }} /></View>
+                  <View style={{ flex: 1 }}><SecondaryButton label="철회하기" tone="danger" onPress={async () => { try { await withdraw(); setConfirm(null); } catch { notify('동의 철회에 실패했어요', '다시 시도해 주세요.'); } }} /></View>
                 </View>
               </View>
             ) : (
@@ -106,7 +107,7 @@ export default function SettingsScreen() {
             <Text style={styles.body}>보관한 카드를 모두 지울까요? 되돌릴 수 없어요.</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><SecondaryButton label="취소" onPress={() => setConfirm(null)} /></View>
-              <View style={{ flex: 1 }}><SecondaryButton label="모두 삭제" tone="danger" onPress={async () => { try { await clearCards(); setConfirm(null); } catch { Alert.alert('카드를 삭제하지 못했어요', '다시 시도해 주세요.'); } }} /></View>
+              <View style={{ flex: 1 }}><SecondaryButton label="모두 삭제" tone="danger" onPress={async () => { try { await clearCards(); setConfirm(null); } catch { notify('카드를 삭제하지 못했어요', '다시 시도해 주세요.'); } }} /></View>
             </View>
           </View>
         ) : (

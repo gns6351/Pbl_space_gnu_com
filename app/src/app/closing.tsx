@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { deleteSession, errorMessage } from '@/api/game';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -12,6 +12,7 @@ import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
 import { HAND } from '@/theme/fonts';
+import { notify } from '@/components/notify';
 
 const LABEL = { 수용: '받아들이기', 수정: '고쳐서 받기', 보류: '나중에 생각하기', 거부: '지금은 아니에요' } as const;
 
@@ -49,7 +50,7 @@ export default function ClosingScreen() {
       await removeCard(id);
       restart();
     } catch (error) {
-      Alert.alert('기록을 삭제하지 못했어요', errorMessage(error));
+      notify('기록을 삭제하지 못했어요', errorMessage(error));
     } finally { setDeleting(false); }
   };
 

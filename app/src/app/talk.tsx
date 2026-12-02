@@ -3,7 +3,7 @@ import { ComponentRef, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { errorMessage, game, GameError, newRequestId, View as GameView } from '@/api/game';
+import { errorMessage, game, GameError, isSessionGone, newRequestId, View as GameView } from '@/api/game';
 import { Bubble } from '@/components/bubble';
 import { PrimaryButton } from '@/components/buttons';
 import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
@@ -26,6 +26,7 @@ export default function TalkScreen() {
   const [pending, setPending] = useState<Pending | null>(null); // 서버 대답을 기다리는 내 말
   const [waiting, setWaiting] = useState(false);  // 기다리는 동안 입력 잠금 (FR-04)
   const [failed, setFailed] = useState('');
+  const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
   const endRid = useRef(newRequestId()).current; // 마무리를 다시 시도할 때 같은 요청 번호 (FR-12)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -65,6 +66,7 @@ export default function TalkScreen() {
 
         } catch {}
       }
+      setGone(isSessionGone(e));
       setFailed(errorMessage(e));
     } finally {
       setWaiting(false);
@@ -95,6 +97,7 @@ export default function TalkScreen() {
           return;
         } catch {}
       }
+      setGone(isSessionGone(e));
       setFailed(errorMessage(e));
     } finally {
       setWaiting(false);
@@ -150,8 +153,8 @@ export default function TalkScreen() {
             <RetryCard
               title="손님이 잠깐 말을 잇지 못했어요"
               message={failed}
-              retryLabel={pending ? '다시 보내기' : '다시 시도하기'}
-              onRetry={() => (pending ? request(pending) : finish())}
+              retryLabel={gone ? '처음부터 다시 시작' : pending ? '다시 보내기' : '다시 시도하기'}
+              onRetry={() => (gone ? quit() : pending ? request(pending) : finish())}
             />
           </View>
         ) : (
