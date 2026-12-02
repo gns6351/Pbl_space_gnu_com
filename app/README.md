@@ -2,7 +2,27 @@
 
 거울상담소의 Android 앱입니다(React Native · Expo). 손님 생성·대화·조언 판정·거울 변환 같은 AI 처리는 모두 [`ai-server`](../ai-server/)가 하고, 앱은 화면과 기기 저장만 맡습니다. **앱에는 API 키를 넣지 않습니다.**
 
-## 실행
+## 웹으로 테스트
+
+저장소 루트에서 터미널 두 개를 엽니다. 먼저 AI 서버를 실행합니다.
+
+```sh
+cd ai-server
+npm ci
+npm start
+```
+
+다른 터미널에서 웹 앱을 실행합니다.
+
+```sh
+cd app
+npm ci
+npm run web
+```
+
+Expo가 출력한 웹 주소에서 상담을 시작합니다. 웹 앱은 같은 주소의 `/api/game`을 호출하고, Expo 서버가 기본값인 `http://127.0.0.1:3000`의 AI 서버에 전달합니다. AI 서버가 다른 포트로 시작하거나 따로 배포되어 있으면 `app/.env`에 `MIRROR_API_ORIGIN=http://127.0.0.1:8080`처럼 **서버 주소만** 넣고 Expo를 다시 실행합니다. 웹을 배포할 때도 Expo API 라우트를 실행하는 서버가 필요합니다.
+
+## Android에서 실행
 
 1. AI 서버를 먼저 켭니다: `cd ai-server && npm start` (키가 없으면 모의 모드)
 2. `app/.env` 파일을 만들고 서버 주소를 넣습니다. 이 파일은 커밋하지 않습니다.
@@ -17,7 +37,6 @@
    npm install
    npx expo start -c   # a: 안드로이드 에뮬레이터, QR: 폰의 Expo Go
    ```
-   웹(`w`)은 서버가 막고 있어 연결되지 않습니다.
 
 ## APK 만들기 (EAS Build)
 

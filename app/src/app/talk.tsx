@@ -57,7 +57,7 @@ export default function TalkScreen() {
 
     } catch (e) {
       // 이미 처리된 턴이면 최신 상태를 다시 받아 온다
-      if (e instanceof GameError && (e.code === 'STALE_TURN' || e.code === 'WRONG_STAGE')) {
+      if (e instanceof GameError && (e.code === 'STALE_TURN' || e.code === 'WRONG_STAGE' || e.code === 'HELP_LOCKED')) {
         try {
           apply(await game.get(id));
           setPending(null);
@@ -87,10 +87,14 @@ export default function TalkScreen() {
     setWaiting(true);
 
     try{
-      const next = await game.end(id, endRid);
-      set({ game: next });
-      router.replace('/farewell');
+      apply(await game.end(id, endRid));
     } catch (e) {
+      if (e instanceof GameError && (e.code === 'WRONG_STAGE' || e.code === 'HELP_LOCKED')) {
+        try {
+          apply(await game.get(id));
+          return;
+        } catch {}
+      }
       setFailed(errorMessage(e));
     } finally {
       setWaiting(false);

@@ -102,9 +102,12 @@ export function createGameRouter({ settings, llm }) {
     if (!store.isPlayerId(b.playerId)) throw new flow.GameError('playerId가 필요해요', 422, { field: 'playerId' });
     if (b.consent !== true) throw new flow.GameError('필수 안내에 동의해야 시작할 수 있어요', 422, { field: 'consent', code: 'CONSENT_REQUIRED' });
     const key = `${b.playerId}:${rid}`;
-    if (createCache.has(key)) return res.status(201).json({ ...createCache.get(key), replayed: true });
     if (creating.has(key)) return res.status(201).json({ ...await creating.get(key), replayed: true });
     const task = (async () => {
+      const cached = createCache.get(key);
+      if (cached && await store.get(cached.id)) return { ...cached, replayed: true };
+      // 만료된 판의 생성 응답을 재생하면 후속 요청이 계속 404로 끝난다.
+      if (cached) createCache.delete(key);
       const ctx = ctxNow();
       const s = flow.newGameSession({ playerId: b.playerId, store: b.store === true, content: ctx.content, prompts: ctx.prompts });
       await store.save(s);

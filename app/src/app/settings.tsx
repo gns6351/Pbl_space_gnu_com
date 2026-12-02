@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { checkServer, deleteSession, errorMessage, getServerUrl, listSavedSessions, normalizeServerUrl, SavedSession, setServerUrl } from '@/api/game';
+import { canChangeServer, checkServer, deleteSession, errorMessage, getServerUrl, listSavedSessions, normalizeServerUrl, SavedSession, setServerUrl } from '@/api/game';
 import { SecondaryButton } from '@/components/buttons';
 import { ConsentNotice } from '@/components/consent-notice';
 import { Screen } from '@/components/screen';
@@ -36,7 +36,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen step="" action="닫기" onAction={() => router.back()} glowAt="50% -20%">
-      <ServerSection />
+      {canChangeServer ? <ServerSection /> : null}
 
       {/* 내 캐릭터 */}
       <Section title="내 캐릭터">
