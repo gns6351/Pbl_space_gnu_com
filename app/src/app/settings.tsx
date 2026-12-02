@@ -23,14 +23,25 @@ export default function SettingsScreen() {
   const [confirm, setConfirm] = useState<'withdraw' | 'clear' | null>(null);
 
   const [records, setRecords] = useState<SavedSession[] | null>(null);
+  const [recordToDelete, setRecordToDelete] = useState<string | null>(null);
+  const [recordsError, setRecordsError] = useState('');
   const [working, setWorking] = useState(false);
   const serverRecords = async (id?: string) => {
     if (working) return;
     setWorking(true);
+    setRecordsError('');
     try {
-      if (id) { await deleteSession(id); await removeCard(id); }
-      setRecords((await listSavedSessions()).sessions);
-    } catch (error) { Alert.alert('서버 기록을 확인하지 못했어요', errorMessage(error)); }
+      if (id) {
+        await deleteSession(id);
+        await removeCard(id);
+        setRecords((current) => current?.filter((record) => record.id !== id) ?? null);
+      } else {
+        setRecords((await listSavedSessions()).sessions);
+      }
+      setRecordToDelete(null);
+    } catch (error) {
+      setRecordsError(`${id ? '기록 삭제를 완료하지 못했어요.' : '서버 기록을 확인하지 못했어요.'} ${errorMessage(error)}`);
+    }
     finally { setWorking(false); }
   };
 
@@ -104,13 +115,20 @@ export default function SettingsScreen() {
       </Section>
       <Section title="서버에 보관한 상담">
         <SecondaryButton label="이 기기로 저장한 상담 조회" disabled={working} onPress={() => serverRecords()} />
+        {recordsError ? <Text style={styles.body} accessibilityRole="alert">{recordsError}</Text> : null}
         {records?.length === 0 && <Text style={styles.body}>저장된 서버 기록이 없어요.</Text>}
-        {records?.map((record) => (
+        {records?.map((record) => recordToDelete === record.id ? (
+          <View key={record.id} style={[styles.confirm, CRAYON && plain]}>
+            {CRAYON ? <CrayonFrame fill={C.panel} stroke={C.borderStrong} radius={14} seed={10} grainOpacity={0.06} /> : null}
+            <Text style={styles.body}>{new Date(record.createdAt).toLocaleString()} 상담을 삭제할까요? 대화와 이 상담의 카드가 함께 지워져요.</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}><SecondaryButton label="취소" disabled={working} onPress={() => { setRecordToDelete(null); setRecordsError(''); }} /></View>
+              <View style={{ flex: 1 }}><SecondaryButton label={working ? '삭제 중…' : '상담 삭제 확인'} tone="danger" disabled={working} onPress={() => serverRecords(record.id)} /></View>
+            </View>
+          </View>
+        ) : (
           <SecondaryButton key={record.id} label={new Date(record.createdAt).toLocaleString() + ' 상담 삭제'} disabled={working}
-            onPress={() => Alert.alert('이 상담의 서버 기록을 삭제할까요?', '대화와 서버 카드가 함께 지워져요.', [
-              { text: '취소', style: 'cancel' },
-              { text: '삭제', style: 'destructive', onPress: () => serverRecords(record.id) },
-            ])} />
+            onPress={() => { setRecordsError(''); setRecordToDelete(record.id); }} />
         ))}
       </Section>
     </Screen>
