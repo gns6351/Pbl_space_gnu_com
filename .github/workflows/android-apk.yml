@@ -1,0 +1,59 @@
+# 폰에 설치할 Android APK를 GitHub 서버에서 빌드한다 (Expo 계정 불필요)
+#   Actions 탭 → "Android APK" → Run workflow → 끝나면 실행 페이지 아래 Artifacts에서 받기
+#   서버 주소는 앱의 설정 → 서버 주소에서 넣는다. 미리 넣어 두려면 api_url을 채운다
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: '앱에 기본으로 넣을 서버 주소 (비워 두면 앱 설정에서 입력). 예: https://서버/api/game'
+        required: false
+        default: ''
+      abis:
+        description: 'CPU 종류 (쉼표로 구분). 64비트만: arm64-v8a'
+        required: false
+        default: 'arm64-v8a,armeabi-v7a'
+  # 이 파일을 고치는 PR에서는 빌드가 되는지 확인한다
+  pull_request:
+    paths:
+      - .github/workflows/android-apk.yml
+
+jobs:
+  apk:
+    name: APK 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: 안드로이드 프로젝트 만들기 (prebuild)
+        run: npx expo prebuild --platform android --no-install
+      - name: APK 빌드
+        working-directory: app/android
+        env:
+          NODE_ENV: production
+          EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+        run: ./gradlew assembleRelease -PreactNativeArchitectures="${{ inputs.abis || 'arm64-v8a' }}"
+      - name: 파일 이름 정하기
+        id: name
+        run: echo "file=mirror-counsel-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
+      - run: mv android/app/build/outputs/apk/release/app-release.apk "${{ steps.name.outputs.file }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: app/${{ steps.name.outputs.file }}
+          retention-days: 14
