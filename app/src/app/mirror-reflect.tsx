@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import { errorMessage, game, newRequestId } from '@/api/game';
+import { errorMessage, game, isSessionGone, newRequestId } from '@/api/game';
 import { Mirror } from '@/components/mirror';
 import { RetryCard } from '@/components/retry';
 import { Screen } from '@/components/screen';
@@ -10,6 +10,7 @@ import { Waiting } from '@/components/waiting';
 import { playerImage } from '@/data/players';
 import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
+import { useQuitGame } from '@/state/use-quit-game';
 import { C } from '@/theme/colors';
 import { HAND } from '@/theme/fonts';
 
@@ -22,6 +23,8 @@ export default function MirrorReflectScreen() {
   const started = useRef(false);
   const alive = useRef(true);
   const [failed, setFailed] = useState('');
+  const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
+  const quit = useQuitGame();
 
   // 거울이 천천히 밝아졌다 어두워졌다 한다
   useEffect(() => {
@@ -45,7 +48,9 @@ export default function MirrorReflectScreen() {
       set({ game: v, returned: v.mirror?.returned ?? null });
       router.replace('/mirror-compare');
     } catch (e) {
-      if (alive.current) setFailed(errorMessage(e));
+      if (!alive.current) return;
+      setGone(isSessionGone(e));
+      setFailed(errorMessage(e));
     }
   }, [s.game, s.pickedHighlightId, rid, set]);
 
@@ -68,7 +73,7 @@ export default function MirrorReflectScreen() {
           <Mirror width={240} height={320} reflection={playerImage(playerId)} reflectionOpacity={0.5} />
         </Animated.View>
         {failed ? (
-          <RetryCard title="거울이 잠깐 흐려졌어요" message={failed} onRetry={reflect} />
+          <RetryCard title="거울이 잠깐 흐려졌어요" message={failed} onRetry={gone ? quit : reflect} retryLabel={gone ? '처음부터 다시 시작' : undefined} />
         ) : (
           <>
             <Waiting text="거울이 그 말을 비추고 있어요" />

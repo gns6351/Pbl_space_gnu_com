@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Mirror } from '@/components/mirror';
@@ -10,6 +10,7 @@ import { useProfile } from '@/state/profile';
 import { C, glow } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
 import { CrayonFrame, plain } from '@/components/crayon';
+import { notify } from '@/components/notify';
 
 // 00 내 캐릭터 고르기 (FR-13). 처음 실행 때 나오고, 첫 화면에서 다시 바꿀 수 있다.
 export default function CharacterScreen() {
@@ -20,7 +21,7 @@ export default function CharacterScreen() {
 
   const done = async () => {
     try { await setPlayer(picked); }
-    catch { Alert.alert('캐릭터를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
+    catch { notify('캐릭터를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
     if (first) router.replace('/');
     else router.back();
   };

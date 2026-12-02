@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Alert } from 'react-native';
 import { errorMessage, quitGame } from '@/api/game';
+import { notify } from '@/components/notify';
 import { useSession } from './session';
 
 export function useQuitGame() {
@@ -16,7 +16,7 @@ export function useQuitGame() {
       if (router.canDismiss()) router.dismissAll();
       router.replace('/');
     } catch (error) {
-      Alert.alert('상담을 닫지 못했어요', errorMessage(error));
+      notify('상담을 닫지 못했어요', errorMessage(error));
     } finally {
       pending.current = false;
     }

@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { errorMessage, game, newRequestId } from '@/api/game';
+import { errorMessage, game, isSessionGone, newRequestId } from '@/api/game';
 import { PrimaryButton } from '@/components/buttons';
 import { GuestCard } from '@/components/guest-card';
 import { Mirror } from '@/components/mirror';
@@ -12,6 +12,7 @@ import { guestImage, pickGuest } from '@/data/guests';
 import { guestIdOfPlayer } from '@/data/players';
 import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
+import { useQuitGame } from '@/state/use-quit-game';
 import { C } from '@/theme/colors';
 
 // 03 손님 맞이 (FR-03). 손님 정보는 서버가 만들고, 그림은 앱이 고른다.
@@ -22,6 +23,8 @@ export default function GuestScreen() {
   const [busy, setBusy] = useState<'reroll' | 'start' | null>(null);
   const [failedAction, setFailedAction] = useState<'reroll' | 'start'>('start');
   const [error, setError] = useState('');
+  const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
+  const quit = useQuitGame();
   const rids = useRef({ reroll: newRequestId(), start: newRequestId() }); // 다시 시도할 때 같은 요청 번호 (FR-12)
 
   // 손님 그림을 아직 안 골랐으면 하나 고른다
@@ -44,6 +47,7 @@ export default function GuestScreen() {
       const v = await game.reroll(id, rids.current.reroll);
       set({ game: v, guestId: pickGuest([mine, s.guestId]).id });
     } catch (e){
+      setGone(isSessionGone(e));
       setError(errorMessage(e));
     } finally {
       setBusy(null);
@@ -61,6 +65,7 @@ export default function GuestScreen() {
       set({ game: v});
       router.replace('/talk');
     } catch (e) {
+      setGone(isSessionGone(e));
       setError(errorMessage(e));
     } finally {
       setBusy(null);
@@ -77,7 +82,7 @@ export default function GuestScreen() {
         ) : (
           <>
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            <PrimaryButton label={error ? '다시 시도하기' : '상담 시작하기'} onPress={error && failedAction === 'reroll' ? reroll : start} disabled={busy != null} />
+            <PrimaryButton label={gone ? '처음부터 다시 시작' : error ? '다시 시도하기' : '상담 시작하기'} onPress={gone ? quit : error && failedAction === 'reroll' ? reroll : start} disabled={busy != null} />
           </>
         )
       }>

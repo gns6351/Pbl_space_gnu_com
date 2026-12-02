@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Caution } from '@/components/caution';
@@ -10,6 +10,7 @@ import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
 import { HAND } from '@/theme/fonts';
+import { notify } from '@/components/notify';
 
 // 01 접수 · 동의 (FR-01). 처음 한 번만 묻고 기기에 저장한다. 바꾸려면 설정 화면에서.
 export default function ConsentScreen() {
@@ -20,7 +21,7 @@ export default function ConsentScreen() {
 
   const next = async () => {
     try { await agree(save); }
-    catch { Alert.alert('동의를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
+    catch { notify('동의를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
     set({ saveConsent: save });
     router.replace('/worry');
   };
