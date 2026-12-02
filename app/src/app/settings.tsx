@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { deleteSession, errorMessage, listSavedSessions, SavedSession } from '@/api/game';
+import { checkServer, deleteSession, errorMessage, getServerUrl, listSavedSessions, normalizeServerUrl, SavedSession, setServerUrl } from '@/api/game';
 import { SecondaryButton } from '@/components/buttons';
 import { ConsentNotice } from '@/components/consent-notice';
 import { Screen } from '@/components/screen';
@@ -17,7 +17,7 @@ function formatDate(iso: string) {
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
-// 설정: 내 캐릭터, 동의 상태 변경·철회, 보관한 카드 전체 삭제 (FR-01, FR-11, FR-13, FR-14)
+// 설정: 내 캐릭터, 동의 상태 변경·철회, 보관한 카드 전체 삭제 (FR-01, FR-11, FR-13, FR-14), 서버 주소
 export default function SettingsScreen() {
   const { playerId, consent, setSaveCards, withdraw, cards, clearCards, removeCard } = useProfile();
   const [confirm, setConfirm] = useState<'withdraw' | 'clear' | null>(null);
@@ -36,6 +36,8 @@ export default function SettingsScreen() {
 
   return (
     <Screen step="" action="닫기" onAction={() => router.back()} glowAt="50% -20%">
+      <ServerSection />
+
       {/* 내 캐릭터 */}
       <Section title="내 캐릭터">
         <Pressable accessibilityRole="button" onPress={() => router.push('/character')} style={styles.row}>
@@ -115,6 +117,56 @@ export default function SettingsScreen() {
   );
 }
 
+// 서버 주소: APK를 다시 빌드하지 않고 PC 서버 주소(IP)를 바꿀 수 있게 한다
+function ServerSection() {
+  const [current, setCurrent] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getServerUrl().then((url) => { setCurrent(url); setInput(url); }).catch(() => setCurrent(''));
+  }, []);
+
+  const save = async () => {
+    const url = normalizeServerUrl(input);
+    if (!url) { setStatus('주소 형식이 맞지 않아요. 예: 192.168.0.10'); return; }
+    setBusy(true);
+    setStatus('연결을 확인하는 중…');
+    try {
+      const ok = await checkServer(url);
+      await setServerUrl(url);
+      setCurrent(url);
+      setInput(url);
+      setStatus(ok ? '연결됐어요. 이 주소로 상담을 시작해요.' : '저장했지만 연결되지 않았어요. 서버가 켜져 있는지, 같은 와이파이인지 확인해 주세요.');
+    } catch {
+      setStatus('주소를 저장하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section title="서버 주소">
+      <Text style={styles.body}>{current ? `지금 주소: ${current}` : current === '' ? '아직 서버 주소가 없어요.' : ' '}</Text>
+      <TextInput
+        value={input}
+        onChangeText={(text) => { setInput(text); setStatus(''); }}
+        placeholder="예: 192.168.0.10 (PC의 와이파이 IP)"
+        placeholderTextColor={C.sub}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        accessibilityLabel="서버 주소"
+        style={styles.input}
+      />
+      <Text style={styles.small}>IP만 넣으면 http://IP:3000/api/game 으로 맞춰요. 상담 중에는 바꾸지 마세요.</Text>
+      <SecondaryButton label={busy ? '확인 중…' : '저장하고 연결 확인'} disabled={busy || !input.trim()} onPress={save} />
+      {status ? <Text style={styles.body} accessibilityLiveRegion="polite">{status}</Text> : null}
+    </Section>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
@@ -133,5 +185,6 @@ const styles = StyleSheet.create({
   avatar: { width: 40, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#F2F8FF', backgroundColor: '#DCEBF8', overflow: 'hidden' },
   body: { fontSize: 14, lineHeight: 22, color: C.muted },
   small: { fontSize: 14, lineHeight: 20, color: C.sub },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.panel, color: C.text, fontSize: 15 },
   confirm: { gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.panel },
 });

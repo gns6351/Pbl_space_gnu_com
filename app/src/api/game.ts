@@ -1,8 +1,50 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // 지훈님 AI 서버(ai-server)와 주고받는 부분. 문서: ai-server/docs/api.md
-// 서버 주소는 EXPO_PUBLIC_API_URL. 개발: app/.env (에뮬레이터: http://10.0.2.2:3000/api/game), APK: EAS 환경 변수 (README)
-const BASE = process.env.EXPO_PUBLIC_API_URL ?? '';
+// 서버 주소: 설정 화면에서 넣은 주소가 있으면 그것을, 없으면 빌드할 때 넣은 EXPO_PUBLIC_API_URL을 쓴다
+//   개발: app/.env (에뮬레이터: http://10.0.2.2:3000/api/game), APK: EAS 환경 변수 또는 설정 화면 (README)
+const BUILD_BASE = process.env.EXPO_PUBLIC_API_URL ?? '';
+const KEY_SERVER = 'mirror.serverUrl';
+let base: string | null = null;
+
+/** 지금 쓰는 서버 주소 ('' = 설정 안 됨) */
+export async function getServerUrl(): Promise<string> {
+    if (base !== null) return base;
+    const url = (await AsyncStorage.getItem(KEY_SERVER).catch(() => null)) || BUILD_BASE;
+    base = url;
+    return url;
+}
+
+/** 입력한 주소를 API 주소로 맞춘다. 192.168.0.10 → http://192.168.0.10:3000/api/game. 형식이 틀리면 null */
+export function normalizeServerUrl(input: string): string | null {
+    const m = /^(https?:\/\/)?([A-Za-z0-9.-]+)(:\d{1,5})?(\/\S*)?$/i.exec(input.trim());
+    if (!m) return null;
+    const scheme = (m[1] || 'http://').toLowerCase();
+    const port = m[3] || (m[1] ? '' : ':3000');
+    const path = m[4] && m[4] !== '/' ? m[4].replace(/\/+$/, '') : '/api/game';
+    return scheme + m[2] + port + path;
+}
+
+/** 설정 화면에서 주소를 바꾼다. '' 이면 빌드할 때 넣은 주소로 되돌린다 */
+export async function setServerUrl(url: string) {
+    if (url) await AsyncStorage.setItem(KEY_SERVER, url);
+    else await AsyncStorage.removeItem(KEY_SERVER);
+    base = url || BUILD_BASE;
+}
+
+/** 이 주소에 거울상담소 서버가 있는지 확인한다 */
+export async function checkServer(url: string): Promise<boolean> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+        const res = await fetch(url + '/config', { signal: ctrl.signal });
+        return res.ok && Array.isArray((await res.json())?.examples);
+    } catch {
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 // 이 시간 안에 응답이 없으면 실패로 본다 (ms). 거울 장면은 서버가 20초 안에 끝낸다
 const TIMEOUT_MS = 30000;
@@ -56,7 +98,7 @@ export class GameError extends Error {
 /** 실패를 화면에 보여 줄 짧은 안내로 바꾼다 */
 export function errorMessage(e: unknown): string {
     if (!(e instanceof GameError)) return '연결이 잠깐 끊겼어요. 다시 시도해 주세요.';
-    if (e.code === 'NO_SERVER') return '서버 주소가 설정되지 않은 앱이에요. 빌드할 때 EXPO_PUBLIC_API_URL을 넣어 주세요.';
+    if (e.code === 'NO_SERVER') return '서버 주소가 아직 없어요. 설정에서 서버 주소를 넣어 주세요.';
     if (e.code === 'TIMEOUT') return '응답이 평소보다 오래 걸리고 있어요. 다시 시도해 주세요.';
     if (e.status === 0) return '상담소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
     if (e.code === 'AI_RETRY') return '손님이 잠깐 생각에 잠겼어요. 다시 시도해 주세요.';
@@ -85,13 +127,14 @@ export const newRequestId = () => `r-${Date.now().toString(36)}-${randomPart()}`
 
 // ---------- 서버 호출 ----------
 async function send<T = View>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<T> {
-    // 주소 없이 빌드한 앱이면 '연결 실패' 대신 원인을 알려 준다
-    if (!BASE) throw new GameError(0, '', 'NO_SERVER');
+    // 주소가 없으면 '연결 실패' 대신 원인을 알려 준다
+    const server = await getServerUrl();
+    if (!server) throw new GameError(0, '', 'NO_SERVER');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
     try {
-        const res = await fetch(BASE + path, {
+        const res = await fetch(server + path, {
             method,
             headers: { 'Content-Type': 'application/json', 'x-player-id': await getDeviceId() },
             body: body ? JSON.stringify(body) : undefined,
