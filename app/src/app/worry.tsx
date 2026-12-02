@@ -56,7 +56,7 @@ export default function WorryScreen() {
       attempt.current = null;
       set({ worry: v.worry ?? worry, game: v, guestId: null, pickedHighlightId: null });
       // 위험이 감지되면 도움 안내로, 아니면 손님 맞이로
-      router.push(v.stage === 'help' ? '/safety' : '/guest');
+      router.replace(v.stage === 'help' ? '/safety' : '/guest');
     };
 
     try{
@@ -71,6 +71,11 @@ export default function WorryScreen() {
           const v = await game.get(a.id);
           if (v.stage === 'guest' || v.stage === 'help') return go(v);
         } catch {}
+      }
+      if (e instanceof GameError && e.code === 'NOT_FOUND') {
+        attempt.current = null;
+        setError('이전 접수가 만료됐어요. 입력은 그대로 있으니 다시 시도해 주세요.');
+        return;
       }
       setError(errorMessage(e));
     } finally {

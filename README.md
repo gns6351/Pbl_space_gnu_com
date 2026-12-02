@@ -23,15 +23,15 @@ npm start          # http://localhost:3000/api/game
 
 API 키가 없어도 모의(mock) 모드로 앱의 모든 화면 흐름을 시험할 수 있습니다. 실제 AI를 쓰려면 `ai-server/.env.example`을 `.env`로 복사해 `GEMINI_API_KEY`를 넣으세요.
 
-## 빠르게 시작하기 (앱)
+## 빠르게 시작하기 (웹)
 
 ```bash
 cd app
-npm install
-npx expo start -c   # a: 안드로이드 에뮬레이터, w: 웹
+npm ci
+npm run web
 ```
 
-앱은 AI 서버와 함께 써야 합니다. 서버를 먼저 켜고(`ai-server`에서 `npm start`), `app/.env`에 `EXPO_PUBLIC_API_URL=서버 주소`를 넣습니다. 에뮬레이터는 `http://10.0.2.2:3000/api/game`, 실제 폰은 서버를 켤 때 화면에 나오는 같은 와이파이 주소를 씁니다. 아이폰 Expo Go는 처음 열 때 **로컬 네트워크 허용**이 필요합니다.
+AI 서버를 실행한 상태에서 Expo가 출력한 웹 주소를 엽니다. Android 실행, 웹 서버 포트 변경, 환경 변수 설정은 [앱 실행 문서](app/README.md)를 참고하세요.
 
 ## 문서
 
