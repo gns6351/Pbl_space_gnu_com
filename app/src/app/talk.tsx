@@ -7,6 +7,7 @@ import { errorMessage, game, GameError, isSessionGone, newRequestId, View as Gam
 import { Bubble } from '@/components/bubble';
 import { PrimaryButton } from '@/components/buttons';
 import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
+import { confirm } from '@/components/notify';
 import { RetryCard } from '@/components/retry';
 import { TypingBubble } from '@/components/waiting';
 import { guestImage } from '@/data/guests';
@@ -19,7 +20,8 @@ type Pending = { input: { choiceId: string } | { text: string }; text: string, r
 
 // 04 상담 (FR-04~07). 손님 대사·선택지·조언 판정·위험 감지는 모두 서버가 한다.
 export default function TalkScreen() {
-  const quit = useQuitGame();
+  const quit = useQuitGame(); // 그만하기 (진행 중이면 확인 팝업)
+  const restart = useQuitGame({ ask: false }); // 서버에 판이 없을 때 처음부터
   const { s, set } = useSession();
   const [draft, setDraft] = useState('');
   const [freeMode, setFreeMode] = useState(false);
@@ -114,6 +116,14 @@ export default function TalkScreen() {
     }
   };
 
+  // 위쪽 '마무리'는 되돌릴 수 없으니 먼저 묻는다. 손님이 마무리를 제안했을 때의 큰 버튼은 바로 마무리한다
+  const askFinish = async () => {
+    if (waiting) return;
+    if (await confirm('상담을 마무리할까요?', '마무리하면 이 손님과 대화를 더 이어 갈 수 없어요.', '마무리하기')) finish();
+  };
+
+  const canSend = !!draft.trim() && !waiting;
+
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
@@ -128,7 +138,7 @@ export default function TalkScreen() {
           <Text style={styles.meta}>{waiting ? '대답하는 중...' : `상담 중 · ${turn.n}번째 대화`}</Text>
         </View>
 
-        <Pressable accessibilityRole='button' onPress={finish} style={[styles.pill, CRAYON && plain]}>
+        <Pressable accessibilityRole='button' onPress={askFinish} style={[styles.pill, CRAYON && plain]}>
           {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={crayonLine} strokeWidth={1.8} radius={22} seed={3} grainOpacity={0.1} grainTone="light" /> : null}
           <Text style={styles.pillText}>마무리</Text>
         </Pressable>
@@ -164,7 +174,7 @@ export default function TalkScreen() {
               title="손님이 잠깐 말을 잇지 못했어요"
               message={failed}
               retryLabel={gone ? '처음부터 다시 시작' : pending ? '다시 보내기' : '다시 시도하기'}
-              onRetry={() => (gone ? quit() : pending ? request(pending) : finish())}
+              onRetry={() => (gone ? restart() : pending ? request(pending) : finish())}
               // 같은 말이 계속 실패하면 고쳐 쓰거나 다른 답을 고를 수 있게 (FR-12). 다음 전송은 새 요청 번호를 쓴다
               onQuit={gone ? undefined : backToInput}
               quitLabel={!pending ? '대화 이어 가기' : 'text' in pending.input ? '고쳐 쓰기' : '다른 답 고르기'}
@@ -196,7 +206,9 @@ export default function TalkScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="보내기"
                     onPress={sendText}
-                    style={[styles.send, CRAYON && plain, CRAYON && { boxShadow: '0 0 16px rgba(170,215,255,0.45)' }]}>
+                    disabled={!canSend}
+                    accessibilityState={{ disabled: !canSend }}
+                    style={[styles.send, CRAYON && plain, CRAYON && { boxShadow: '0 0 16px rgba(170,215,255,0.45)' }, !canSend && { opacity: 0.4 }]}>
                     {CRAYON ? <CrayonFrame fill={C.glass} stroke={C.onGlass} radius={26} seed={9} grainOpacity={0.07} /> : null}
                     <Text style={{ color: C.onGlass, fontSize: 18, fontWeight: '700' }}>→</Text>
                   </Pressable>

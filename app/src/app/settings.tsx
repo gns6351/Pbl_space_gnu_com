@@ -11,7 +11,8 @@ import { useProfile } from '@/state/profile';
 import { C } from '@/theme/colors';
 import { CrayonFrame, plain } from '@/components/crayon';
 import { CRAYON } from '@/theme/fonts';
-import { notify } from '@/components/notify';
+import { confirm as ask, notify } from '@/components/notify';
+import { closeScreen } from '@/state/navigation';
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -21,14 +22,21 @@ function formatDate(iso: string) {
 // 설정: 내 캐릭터, 동의 상태 변경·철회, 보관한 카드 전체 삭제 (FR-01, FR-11, FR-13, FR-14), 서버 주소
 export default function SettingsScreen() {
   const { playerId, consent, setSaveCards, withdraw, cards, clearCards, removeCard } = useProfile();
-  const [confirm, setConfirm] = useState<'withdraw' | 'clear' | null>(null);
+  const [confirm, setConfirm] = useState<'withdraw' | null>(null);
 
   const [records, setRecords] = useState<SavedSession[] | null>(null);
-  const [recordToDelete, setRecordToDelete] = useState<string | null>(null);
   const [recordsError, setRecordsError] = useState('');
   const [working, setWorking] = useState(false);
+  // 보관한 카드 모두 삭제: 확인 팝업 뒤 지운다
+  const clearAll = async () => {
+    if (!(await ask('보관한 카드를 모두 지울까요?', `이 폰에 보관한 카드 ${cards.length}장이 지워지고, 되돌릴 수 없어요.`, '모두 삭제'))) return;
+    try { await clearCards(); } catch { notify('카드를 삭제하지 못했어요', '다시 시도해 주세요.'); }
+  };
+
   const serverRecords = async (id?: string) => {
     if (working) return;
+    const record = id ? records?.find((r) => r.id === id) : null;
+    if (id && !(await ask(`${record ? new Date(record.createdAt).toLocaleString() + ' ' : ''}상담을 삭제할까요?`, '대화와 이 상담의 카드가 함께 지워지고, 되돌릴 수 없어요.', '삭제'))) return;
     setWorking(true);
     setRecordsError('');
     try {
@@ -39,7 +47,6 @@ export default function SettingsScreen() {
       } else {
         setRecords((await listSavedSessions()).sessions);
       }
-      setRecordToDelete(null);
     } catch (error) {
       setRecordsError(`${id ? '기록 삭제를 완료하지 못했어요.' : '서버 기록을 확인하지 못했어요.'} ${errorMessage(error)}`);
     }
@@ -47,7 +54,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen step="" action="닫기" onAction={() => router.back()} glowAt="50% -20%">
+    <Screen step="" action="닫기" onAction={closeScreen} glowAt="50% -20%">
       {canChangeServer ? <ServerSection /> : null}
 
       {/* 내 캐릭터 */}
@@ -101,35 +108,14 @@ export default function SettingsScreen() {
       {/* 카드 보관함 */}
       <Section title="카드 보관함">
         <Text style={styles.body}>이 폰에 보관한 카드 {cards.length}장</Text>
-        {confirm === 'clear' ? (
-          <View style={[styles.confirm, CRAYON && plain]}>
-            {CRAYON ? <CrayonFrame fill={C.panel} stroke={C.borderStrong} radius={14} seed={8} grainOpacity={0} /> : null}
-            <Text style={styles.body}>보관한 카드를 모두 지울까요? 되돌릴 수 없어요.</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}><SecondaryButton label="취소" onPress={() => setConfirm(null)} /></View>
-              <View style={{ flex: 1 }}><SecondaryButton label="모두 삭제" tone="danger" onPress={async () => { try { await clearCards(); setConfirm(null); } catch { notify('카드를 삭제하지 못했어요', '다시 시도해 주세요.'); } }} /></View>
-            </View>
-          </View>
-        ) : (
-          <SecondaryButton label="보관한 카드 모두 삭제" tone="danger" disabled={cards.length === 0} onPress={() => setConfirm('clear')} />
-        )}
+        <SecondaryButton label="보관한 카드 모두 삭제" tone="danger" disabled={cards.length === 0} onPress={clearAll} />
       </Section>
       <Section title="서버에 보관한 상담">
         <SecondaryButton label="이 기기로 저장한 상담 조회" disabled={working} onPress={() => serverRecords()} />
         {recordsError ? <Text style={styles.body} accessibilityRole="alert">{recordsError}</Text> : null}
         {records?.length === 0 && <Text style={styles.body}>저장된 서버 기록이 없어요.</Text>}
-        {records?.map((record) => recordToDelete === record.id ? (
-          <View key={record.id} style={[styles.confirm, CRAYON && plain]}>
-            {CRAYON ? <CrayonFrame fill={C.panel} stroke={C.borderStrong} radius={14} seed={10} grainOpacity={0.06} /> : null}
-            <Text style={styles.body}>{new Date(record.createdAt).toLocaleString()} 상담을 삭제할까요? 대화와 이 상담의 카드가 함께 지워져요.</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}><SecondaryButton label="취소" disabled={working} onPress={() => { setRecordToDelete(null); setRecordsError(''); }} /></View>
-              <View style={{ flex: 1 }}><SecondaryButton label={working ? '삭제 중…' : '상담 삭제 확인'} tone="danger" disabled={working} onPress={() => serverRecords(record.id)} /></View>
-            </View>
-          </View>
-        ) : (
-          <SecondaryButton key={record.id} label={new Date(record.createdAt).toLocaleString() + ' 상담 삭제'} disabled={working}
-            onPress={() => { setRecordsError(''); setRecordToDelete(record.id); }} />
+        {records?.map((record) => (
+          <SecondaryButton key={record.id} label={new Date(record.createdAt).toLocaleString() + ' 상담 삭제'} disabled={working} onPress={() => serverRecords(record.id)} />
         ))}
       </Section>
     </Screen>

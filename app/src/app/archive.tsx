@@ -1,14 +1,14 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Screen } from '@/components/screen';
 import { useProfile } from '@/state/profile';
+import { closeScreen } from '@/state/navigation';
 import { useStartGame } from '@/state/use-start-game';
 import { C, glow } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
 import { CrayonFrame, plain } from '@/components/crayon';
-import { notify } from '@/components/notify';
+import { confirm, notify } from '@/components/notify';
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -19,12 +19,16 @@ function formatDate(iso: string) {
 export default function ArchiveScreen() {
   const { cards, removeCard } = useProfile();
   const start = useStartGame();
+  const remove = async (id: string) => {
+    if (!(await confirm('이 카드를 삭제할까요?', '삭제한 카드는 되돌릴 수 없어요.', '삭제'))) return;
+    removeCard(id).catch(() => notify('카드를 삭제하지 못했어요', '다시 시도해 주세요.'));
+  };
 
   return (
     <Screen
       step="카드 보관함"
       action="닫기"
-      onAction={() => router.back()}
+      onAction={closeScreen}
       glowAt="50% 10%"
       footer={<PrimaryButton label="새 상담 시작하기" onPress={start} />}>
       <View style={{ gap: 6 }}>
@@ -47,7 +51,7 @@ export default function ArchiveScreen() {
             <Text style={[styles.worry, i === 0 && { color: '#3E5366' }]} numberOfLines={1}>
               처음 걱정: {c.worry}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="이 카드 삭제" onPress={() => removeCard(c.id).catch(() => notify('카드를 삭제하지 못했어요', '다시 시도해 주세요.'))} style={styles.delete}>
+            <Pressable accessibilityRole="button" accessibilityLabel="이 카드 삭제" onPress={() => remove(c.id)} style={styles.delete}>
               <Text style={{ fontSize: 14, color: i === 0 ? '#8A3A2C' : C.danger }}>삭제</Text>
             </Pressable>
           </View>

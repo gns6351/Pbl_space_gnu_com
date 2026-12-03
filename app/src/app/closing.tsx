@@ -12,7 +12,7 @@ import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
 import { HAND } from '@/theme/fonts';
-import { notify } from '@/components/notify';
+import { confirm, notify } from '@/components/notify';
 
 const LABEL = { 수용: '받아들이기', 수정: '고쳐서 받기', 보류: '나중에 생각하기', 거부: '지금은 아니에요' } as const;
 
@@ -22,6 +22,7 @@ export default function ClosingScreen() {
   const { playerId, addCard, removeCard, cards } = useProfile();
   const [deleting, setDeleting] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [saved, setSaved] = useState(false); // 한 번 저장됐으면, 나중에 보관함에서 지워도 '저장하는 중'으로 보이지 않게
   const id = s.game?.id;
   const hasCard = !!s.highlight && !!s.returned;
   // 문장이 길면 거울을 키워 잘리지 않게 한다 (라벨 두 줄 몫으로 20자 여유)
@@ -34,7 +35,7 @@ export default function ClosingScreen() {
   useEffect(() => {
     if (!id || !hasCard || !s.saveConsent || savedId.current || saveFailed) return;
     savedId.current = 'pending';
-    addCard({ id, worry: s.worry, text: s.returned ?? '', advice: s.highlight ?? undefined, decision: s.decision ? LABEL[s.decision] : null }).catch(() => { savedId.current = null; setSaveFailed(true); });
+    addCard({ id, worry: s.worry, text: s.returned ?? '', advice: s.highlight ?? undefined, decision: s.decision ? LABEL[s.decision] : null }).then(() => setSaved(true), () => { savedId.current = null; setSaveFailed(true); });
   }, [id, saveFailed, hasCard, s.saveConsent, s.worry, s.returned, s.highlight, s.decision, addCard]);
 
   const restart = () => {
@@ -45,6 +46,7 @@ export default function ClosingScreen() {
 
   const remove = async () => {
     if (!id || deleting) return;
+    if (!(await confirm('이 상담 기록을 삭제할까요?', '대화 기록과 이 상담의 카드가 함께 지워지고, 되돌릴 수 없어요.', '삭제'))) return;
     setDeleting(true);
     try {
       await deleteSession(id);
@@ -93,7 +95,7 @@ export default function ClosingScreen() {
       {!hasCard && !originalOnly ? <Text style={[styles.body, { textAlign: 'center' }]}>오늘은 손님 이야기를 들어 준 날이에요.</Text> : null}
       {saveFailed && <SecondaryButton label="카드 저장 다시 시도" onPress={() => setSaveFailed(false)} />}
       <Text style={styles.note}>
-        {hasCard && s.saveConsent ? (cards.some((card) => card.id === id) ? '카드 보관함에 저장했어요.' : saveFailed ? '카드 저장에 실패했어요.' : '카드를 저장하고 있어요.') : !hasCard ? '돌아온 문장이 없어 카드를 남기지 않았어요.' : s.game?.store ? '반환 카드는 서버에 보관했어요.' : '저장에 동의하지 않아 카드는 남지 않아요.'}
+        {hasCard && s.saveConsent ? (cards.some((card) => card.id === id) ? '카드 보관함에 저장했어요.' : saved ? '카드를 보관함에서 지웠어요.' : saveFailed ? '카드 저장에 실패했어요.' : '카드를 저장하고 있어요.') : !hasCard ? '돌아온 문장이 없어 카드를 남기지 않았어요.' : s.game?.store ? '반환 카드는 서버에 보관했어요.' : '저장에 동의하지 않아 카드는 남지 않아요.'}
       </Text>
     </Screen>
   );

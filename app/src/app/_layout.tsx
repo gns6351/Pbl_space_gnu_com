@@ -18,10 +18,11 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="consent" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="character" />
+        {/* 두 번 눌러도 같은 화면이 겹쳐 열리지 않게 한 개만 둔다 */}
+        <Stack.Screen name="settings" dangerouslySingular />
+        <Stack.Screen name="character" dangerouslySingular />
         <Stack.Screen name="farewell" />
-        <Stack.Screen name="archive" />
+        <Stack.Screen name="archive" dangerouslySingular />
         <Stack.Screen name="worry" />
         <Stack.Screen name="guest" />
         <Stack.Screen name="talk" />
