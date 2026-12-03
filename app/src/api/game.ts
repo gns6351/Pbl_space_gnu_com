@@ -43,17 +43,49 @@ export async function setServerUrl(url: string) {
     config = null; // 새 서버의 동의 문구·예시를 다시 받는다
 }
 
-/** 이 주소에 거울상담소 서버가 있는지 확인한다 */
-export async function checkServer(url: string): Promise<boolean> {
+// ---------- 서버 연결 테스트 (설정 화면) ----------
+const CHECK_TIMEOUT_MS = 8000;
+
+export type ServerCheck =
+    | { ok: true; ms: number }
+    | { ok: false; reason: 'timeout' | 'unreachable' | 'upstream' | 'http' | 'not-mirror'; status?: number };
+
+/** 이 주소에 거울상담소 서버가 있는지 /config 로 확인하고, 안 되면 이유를 나눠 돌려준다 */
+export async function testServer(url: string): Promise<ServerCheck> {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const timer = setTimeout(() => ctrl.abort(), CHECK_TIMEOUT_MS);
+    const started = Date.now();
     try {
-        const res = await fetch(url + '/config', { signal: ctrl.signal });
-        return res.ok && Array.isArray((await res.json())?.examples);
+        const res = await fetch(url + '/config', { signal: ctrl.signal, headers: { 'Cache-Control': 'no-store' } });
+        const body = await res.json().catch(() => null);
+        // 웹: Expo 서버는 답했지만 그 뒤의 AI 서버에 닿지 못함
+        if (body?.code === 'UPSTREAM_UNAVAILABLE') return { ok: false, reason: 'upstream', status: res.status };
+        if (!res.ok) return { ok: false, reason: 'http', status: res.status };
+        if (!Array.isArray(body?.examples) || !body?.consent) return { ok: false, reason: 'not-mirror', status: res.status };
+        return { ok: true, ms: Date.now() - started };
     } catch {
-        return false;
+        return { ok: false, reason: ctrl.signal.aborted ? 'timeout' : 'unreachable' };
     } finally {
         clearTimeout(timer);
+    }
+}
+
+/** 이 주소에 거울상담소 서버가 있는지 확인한다 */
+export async function checkServer(url: string): Promise<boolean> {
+    return (await testServer(url)).ok;
+}
+
+/** 연결 테스트 결과를 화면에 보여 줄 안내로 바꾼다 */
+export function serverCheckMessage(r: ServerCheck): string {
+    if (r.ok) return `연결됐어요. 서버가 ${r.ms}ms 만에 답했어요.`;
+    switch (r.reason) {
+        case 'timeout': return `${CHECK_TIMEOUT_MS / 1000}초 안에 답이 없어요. ` + (IS_WEB ? '서버가 켜져 있는지 확인해 주세요.' : '서버가 켜져 있는지, 폰과 PC가 같은 와이파이인지 확인해 주세요.');
+        case 'upstream': return '앱 서버까지는 닿았지만 AI 서버가 답하지 않아요. AI 서버(ai-server)가 켜져 있는지 확인해 주세요.';
+        case 'http': return `서버가 오류로 답했어요 (HTTP ${r.status}). 주소 끝이 /api/game 인지, 서버 로그에 오류가 없는지 확인해 주세요.`;
+        case 'not-mirror': return '응답은 왔지만 거울상담소 서버가 아니에요. 주소와 포트(기본 3000)를 확인해 주세요.';
+        default: return IS_WEB
+            ? '서버에 닿지 못했어요. 페이지를 연 서버가 켜져 있는지 확인해 주세요.'
+            : '서버에 닿지 못했어요. 주소가 맞는지, 서버가 켜져 있는지, 같은 와이파이인지 확인해 주세요.';
     }
 }
 
