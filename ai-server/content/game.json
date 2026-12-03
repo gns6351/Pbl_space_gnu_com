@@ -1,31 +1,32 @@
 {
   "version": "game-v1-draft",
-  "_note": "거울상담소 게임 설정. 중간보고서 FR-01~12·NFR-01~08 기준. 고치면 서버 재시작 없이 다음 요청부터 반영된다. consent.retention_days(보관 기간, 지금 30일은 임시값이라 제작자가 정한다)를 바꾸면 보관 기간 문구(items의 retention)도 같이 고친다. limits.mirror_reserve = 상담 중에는 쓰지 않고 거울 장면(변환·점검 최대 4회)용으로 남겨 두는 호출 수.",
+  "_note": "거울상담소 게임 설정. 중간보고서 FR-01~12·NFR-01~08 기준. 고치면 서버 재시작 없이 다음 요청부터 반영된다. consent.retention_days(보관 기간, 지금 30일은 임시값이라 제작자가 정한다)와 limits.memory_ttl_minutes(진행 중 방치한 미동의 상담을 지우는 시간)는 동의 문구의 {retention_days}·{memory_ttl} 자리에 서버가 채워 앱에 보낸다(값만 바꾸면 앱 문구도 바뀜). 동의 문구의 내용을 바꾸면 consent.version을 올린다(앱이 다음 상담 때 동의를 다시 묻는다). limits.mirror_reserve = 상담 중에는 쓰지 않고 거울 장면(변환·점검 최대 4회)용으로 남겨 두는 호출 수.",
   "consent": {
+    "version": 3,
     "title": "거울상담소 시작 전 안내",
     "items": [
       {
         "id": "purpose",
         "label": "수집 목적",
-        "text": "입력한 걱정과 대화는 손님을 만들고 대화를 이어 가는 데에만 씁니다."
+        "text": "대화 진행과 돌려줄 문장 만들기"
       },
       {
         "id": "external_ai",
         "label": "외부 AI 전송",
-        "text": "걱정과 대화 문장은 응답을 만들기 위해 외부 AI 서비스(Google Gemini)로 전송됩니다."
+        "text": "걱정과 대화가 Google Gemini로 전송"
       },
       {
         "id": "retention",
         "label": "보관 기간",
-        "text": "대화 저장에 동의하면 30일 동안 보관한 뒤 자동으로 지우고, 동의하지 않으면 파일에 쓰지 않고 종료 10분 뒤 메모리에서 지웁니다."
+        "text": "접수 때 선택한 대화와 반환 카드는 서버에 {retention_days}일 보관한 뒤 매시간 정리해요. 미선택 시 파일에 쓰지 않고 종료 10분 뒤 메모리에서 지워요. 진행 중 방치한 상담은 마지막 사용 {memory_ttl} 뒤 정리해요."
       },
       {
         "id": "deletion",
         "label": "삭제 방법",
-        "text": "마무리 화면이나 설정에서 상담을 삭제하면 서버의 세션과 해당 카드가 함께 지워집니다."
+        "text": "이번 상담은 마무리 화면에서, 서버에 보관한 상담은 설정에서 삭제해요. 기기 카드는 보관함·설정에서 삭제해요."
       }
     ],
-    "store_label": "대화와 돌아온 말 카드를 저장할게요 (선택)",
+    "store_label": "(선택) 이번 대화와 반환 카드를 서버에 {retention_days}일 보관할게요",
     "retention_days": 30
   },
   "worry": {

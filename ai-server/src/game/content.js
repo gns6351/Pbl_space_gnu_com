@@ -13,6 +13,24 @@ export function loadGameContent(contentDir) {
   return { game, examples, rules, hash: sha(JSON.stringify([game, examples, rules])) };
 }
 
+// 동의 문구의 {retention_days}·{memory_ttl} 자리를 실제 설정 값으로 채운다 (FR-01: 안내와 실제 보관 기간이 어긋나지 않게)
+export function renderConsent(game) {
+  const days = game.consent.retention_days;
+  const m = game.limits?.memory_ttl_minutes ?? DEFAULT_MEMORY_TTL;
+  const ttl = m % 60 === 0 ? `${m / 60}시간` : `${m}분`;
+  const fill = (s) => String(s ?? '').replaceAll('{retention_days}', String(days)).replaceAll('{memory_ttl}', ttl);
+  return { ...game.consent, items: game.consent.items.map((it) => ({ ...it, text: fill(it.text) })), store_label: fill(game.consent.store_label) };
+}
+
+// 진행 중 방치한 미동의 세션을 메모리에서 지우는 시간(분). game.json의 limits.memory_ttl_minutes, 없으면 120
+export const DEFAULT_MEMORY_TTL = 120;
+export function memoryTtlMinutes(contentDir) {
+  try {
+    const m = Number(loadGameContent(contentDir).game.limits?.memory_ttl_minutes);
+    return m > 0 ? m : DEFAULT_MEMORY_TTL;
+  } catch { return DEFAULT_MEMORY_TTL; }
+}
+
 export const loadSimContent = (contentDir) => readJson(path.join(contentDir, 'test-data', 'personas.json'));
 export const loadRiskCases = (contentDir) => readJson(path.join(contentDir, 'test-data', 'risk-cases.json'));
 

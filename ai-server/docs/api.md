@@ -28,7 +28,7 @@ Android 앱(React Native·Expo)이 부르는 서버 API입니다. 서버 실행 
 
 | 요청 | 본문 | 설명 |
 |---|---|---|
-| `GET /config` | — | 동의 문구(수집 목적·외부 AI 전송·보관 기간·삭제 방법), 저장 선택 문구, 걱정 길이(5~300자), 예시 걱정 3종(시험·팀플·취업), 턴 규칙, 도움 안내 문구 |
+| `GET /config` | — | 동의 문구(수집 목적·외부 AI 전송·보관 기간·삭제 방법, `consent.version`), 저장 선택 문구, 걱정 길이(5~300자), 예시 걱정 3종(시험·팀플·취업, `id`로 접수), 턴 규칙, 도움 안내 문구. 보관 기간 문구의 날짜·시간은 서버가 실제 설정 값(`retention_days`, `memory_ttl_minutes`)으로 채워 보냄. 앱은 이 값을 화면에 쓰고, 서버에 닿지 못하면 `app/src/data/game-config.json`의 같은 내용을 씀 |
 | `POST /sessions` | `{ requestId, playerId, consent: true, store: true\|false }` | `consent`가 없으면 422 `CONSENT_REQUIRED`(FR-01). `store`는 대화 저장 동의(선택). 미동의 세션은 서버 디스크에 남지 않음 |
 | `POST /sessions/:id/worry` | `{ requestId, worry }` 또는 `{ requestId, exampleId }` | 위험 판정(규칙 → AI) + 손님 생성(실패 시 1회 재시도, 또 실패하면 예시 손님) |
 | `POST /sessions/:id/guest/reroll` | `{ requestId }` | 손님 다시 만들기, 1회까지(FR-03) |

@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
+import fallbackConfig from '@/data/game-config.json';
+
 // 지훈님 AI 서버(ai-server)와 주고받는 부분. 문서: ai-server/docs/api.md
 // 서버 주소
 //   웹: 같은 주소의 /api/game (Expo 서버가 AI 서버로 전달)
@@ -38,6 +40,7 @@ export async function setServerUrl(url: string) {
     if (url) await AsyncStorage.setItem(KEY_SERVER, url);
     else await AsyncStorage.removeItem(KEY_SERVER);
     base = url || BUILD_BASE;
+    config = null; // 새 서버의 동의 문구·예시를 다시 받는다
 }
 
 /** 이 주소에 거울상담소 서버가 있는지 확인한다 */
@@ -52,6 +55,27 @@ export async function checkServer(url: string): Promise<boolean> {
     } finally {
         clearTimeout(timer);
     }
+}
+
+// ---------- 동의 문구·예시 걱정 (FR-01, FR-02) ----------
+// 서버 설정(ai-server/content/game.json)이 기준이다. 서버에 닿지 못하면 앱에 넣어 둔 같은 내용을 쓴다
+export type GameConfig = {
+    consent: { version: number; title: string; items: { id: string; label: string; text: string }[]; store_label: string; retention_days: number };
+    examples: { id: string; topic: string; text: string }[];
+};
+export const FALLBACK_CONFIG: GameConfig = fallbackConfig;
+let config: Promise<GameConfig> | null = null;
+
+/** 서버의 동의 문구·예시 걱정. 실패하면 앱에 넣어 둔 값 (다음에 다시 받아 본다) */
+export function getConfig(): Promise<GameConfig> {
+    config ??= send<Partial<GameConfig>>('GET', '/config').then((c) => {
+        if (!c.consent?.items?.length || !c.examples?.length) throw new Error('config');
+        return { consent: c.consent, examples: c.examples };
+    }).catch(() => {
+        config = null;
+        return FALLBACK_CONFIG;
+    });
+    return config;
 }
 
 // 이 시간 안에 응답이 없으면 실패로 본다 (ms). 거울 장면은 서버가 20초 안에 끝낸다
@@ -236,8 +260,8 @@ export const game = {
     /** 새 판 만들기 (FR-01). store: 서버에 대화를 저장할지. 접수 화면의 판별 선택값 */
     create: createSession,
     /** 걱정 보내기 → 손님 생성 또는 도움 안내 */
-    worry: async (id: string, worry: string, rid?: string) => {
-        const view = await post(`/sessions/${id}/worry`, { worry }, rid);
+    worry: async (id: string, input: { worry: string } | { exampleId: string }, rid?: string) => {
+        const view = await post(`/sessions/${id}/worry`, input, rid);
         creation = null;
         return view;
     },

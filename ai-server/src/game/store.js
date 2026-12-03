@@ -1,6 +1,7 @@
 // 게임 세션 저장소
 //   - 모든 세션은 메모리에 둔다. 저장 동의(consent.store)한 세션만 data/game/sessions/<id>.json에 쓴다(FR-01, NFR-04).
 //   - 미동의 세션은 끝나면(done·quit·help) 10분 뒤, 진행 중이면 마지막 사용 후 ttl이 지나면 메모리에서도 지운다.
+//     ttlMinutes는 숫자 또는 숫자를 돌려주는 함수(설정 파일 값을 정리할 때마다 읽는다).
 //   - 반환 문장 카드는 저장 동의 시에만 data/game/cards/<playerId>.json에 보관한다(FR-11).
 //   - 일반 로그(data/game/logs/calls-날짜.jsonl)에는 원문 없이 호출 메타데이터만 쓴다(NFR-04, NFR-08).
 import fs from 'node:fs';
@@ -151,10 +152,11 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   // 동의 세션은 파일에 있으니 오래 안 쓰면 메모리에서만 비운다.
   const ENDED = new Set(['done', 'quit', 'help']);
   function sweep(now = Date.now()) {
+    const ttl = typeof ttlMinutes === 'function' ? ttlMinutes() : ttlMinutes;
     for (const [id, s] of mem) {
       const idle = now - (s._touched || 0);
       if (s._expiresAt !== undefined && now >= s._expiresAt) mem.delete(id);
-      else if (idle > ttlMinutes * 60_000) mem.delete(id);
+      else if (idle > ttl * 60_000) mem.delete(id);
     }
   }
   const timer = setInterval(sweep, 60_000);

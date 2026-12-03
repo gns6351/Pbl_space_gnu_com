@@ -10,35 +10,34 @@ import { CrayonFrame, plain } from '@/components/crayon';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { Waiting } from '@/components/waiting';
+import { useGameConfig } from '@/state/use-game-config';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
 
-const EXAMPLES = [
-  { key: '시험', text: '열심히 했는데 성적이 안 올라요' },
-  { key: '팀플', text: '팀원이 연락이 안 되는데 말하기가 어려워요' },
-  { key: '취업', text: '서류에서 계속 떨어지니까 자신이 없어요' },
-];
-
 type Mode = 'write' | 'example';
 
-// 02 접수 · 걱정 입력 (FR-02: 5~300자 또는 예시 3종)
+// 02 접수 · 걱정 입력 (FR-02: 5~300자 또는 예시 3종). 예시와 저장 선택 문구는 서버 설정(game.json)에서 받는다
 export default function WorryScreen() {
   const { set } = useSession();
   const { from } = useLocalSearchParams<{ from?: string }>(); // 동의 화면에서 바로 왔으면 접수 2/2
   const { consent } = useProfile();
+  const { examples, consent: notice } = useGameConfig();
   const [storeDialogue, setStoreDialogue] = useState(false);
   const [mode, setMode] = useState<Mode>('write');
   const [text, setText] = useState('');
-  const [picked, setPicked] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null); // 고른 예시 걱정의 id
   const [sending, setSending] = useState(false);  // 서버가 손님을 만드는 중
   const [error, setError] = useState('');
 
   const trimmed = text.trim();
   const length = Array.from(trimmed).length;
   const tooShort = mode === 'write' && length > 0 && length < 5; // 쓰기 전에는 경고하지 않는다
+  const picked = examples.find((e) => e.id === pickedId) ?? null;
   const valid = mode === 'example' ? !!picked : length >= 5 && length <= 300;
-  const worry = mode === 'example' ? picked ?? '' : trimmed;
+  const worry = mode === 'example' ? picked?.text ?? '' : trimmed;
+  // 예시는 서버의 예시 번호로 보낸다 (api.md: worry 또는 exampleId)
+  const input = mode === 'example' && picked ? { exampleId: picked.id } : { worry: trimmed };
 
   // 다시 시도할 때 같은 판과 같은 요청 번호를 쓴다 (FR-12). 걱정을 고치면 걱정 요청 번호만 새로 만든다
   const attempt = useRef<{ id: string | null; createRid: string; worryRid: string; worry: string } | null>(null);
@@ -64,7 +63,7 @@ export default function WorryScreen() {
       // 이 판에서 명시적으로 선택한 경우에만 서버에 저장한다.
       if (!a.id) a.id = (await game.create(storeDialogue, a.createRid)).id;
       // 2) 걱정을 내보낸다. 서버가 위험 여부를 보고, 손님을 만든다.
-      go(await game.worry(a.id, worry, a.worryRid));
+      go(await game.worry(a.id, input, a.worryRid));
     } catch (e) {
       // 앞선 요청이 이미 처리됐으면(응답만 못 받았으면) 지금 상태를 받아 이어 간다
       if (e instanceof GameError && e.code === 'WRONG_STAGE' && a.id) {
@@ -105,7 +104,7 @@ export default function WorryScreen() {
       {sending || error ? (
         <Text style={styles.body}>{storeDialogue ? '이번 대화 서버 저장에 동의했어요.' : '이번 대화는 서버 파일에 저장하지 않아요.'}</Text>
       ) : (
-        <Check checked={storeDialogue} onToggle={() => setStoreDialogue(!storeDialogue)} label="(선택) 이번 대화와 반환 카드를 서버에 30일 보관할게요" />
+        <Check checked={storeDialogue} onToggle={() => setStoreDialogue(!storeDialogue)} label={notice.store_label} />
       )}
       <Segmented<Mode>
         options={[
@@ -138,14 +137,14 @@ export default function WorryScreen() {
         </View>
       ) : (
         <View style={{ gap: 8 }}>
-          {EXAMPLES.map((e) => {
-            const on = picked === e.text;
+          {examples.map((e) => {
+            const on = pickedId === e.id;
             return (
               <Pressable
-                key={e.key}
+                key={e.id}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
-                onPress={() => setPicked(on ? null : e.text)}
+                onPress={() => setPickedId(on ? null : e.id)}
                 style={[styles.example, on && styles.exampleOn, CRAYON && plain]}>
                 {CRAYON ? (
                   <CrayonFrame
@@ -158,7 +157,7 @@ export default function WorryScreen() {
                     grainTone="light"
                   />
                 ) : null}
-                <Text style={styles.exampleKey}>{e.key}</Text>
+                <Text style={styles.exampleKey}>{e.topic}</Text>
                 <Text style={styles.exampleText}>{e.text}</Text>
               </Pressable>
             );
