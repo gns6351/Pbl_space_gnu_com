@@ -11,6 +11,7 @@ import { C, glow } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
 import { CrayonFrame, plain } from '@/components/crayon';
 import { notify } from '@/components/notify';
+import { closeScreen } from '@/state/navigation';
 
 // 00 내 캐릭터 고르기 (FR-13). 처음 실행 때 나오고, 첫 화면에서 다시 바꿀 수 있다.
 export default function CharacterScreen() {
@@ -23,14 +24,14 @@ export default function CharacterScreen() {
     try { await setPlayer(picked); }
     catch { notify('캐릭터를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
     if (first) router.replace('/');
-    else router.back();
+    else closeScreen();
   };
 
   return (
     <Screen
       step={first ? '처음 한 번만' : '내 캐릭터'}
       action={first ? '건너뛰기' : '닫기'}
-      onAction={first ? done : () => router.back()}
+      onAction={first ? done : closeScreen}
       glowAt="50% 24%"
       footer={<PrimaryButton label={first ? '이 모습으로 시작하기' : '저장하기'} onPress={done} />}>
       <View style={{ alignItems: 'center' }}>

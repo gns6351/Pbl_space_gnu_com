@@ -38,7 +38,7 @@ export default function MirrorCompareScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
-  const quit = useQuitGame();
+  const restart = useQuitGame({ ask: false }); // 서버에 판이 없을 때 처음부터
   const decisionRid = useRef(newRequestId()).current; // 다시 시도할 때 같은 요청 번호 (FR-12)
 
   // 판단을 서버에 보낸다 (FR-09). 문장을 고쳤으면 고친 문장도 함께
@@ -87,7 +87,7 @@ export default function MirrorCompareScreen() {
       footer={
         <>
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <PrimaryButton label={sending ? '기록하는 중…' : gone ? '처음부터 다시 시작' : error ? '다시 시도하기' : '마무리하기'} onPress={gone ? quit : finish} disabled={(!decision && !gone) || sending} />
+          <PrimaryButton label={sending ? '기록하는 중…' : gone ? '처음부터 다시 시작' : error ? '다시 시도하기' : '마무리하기'} onPress={gone ? restart : finish} disabled={(!decision && !gone) || sending} />
         </>
       }>
 

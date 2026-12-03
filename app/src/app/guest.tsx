@@ -24,7 +24,7 @@ export default function GuestScreen() {
   const [failedAction, setFailedAction] = useState<'reroll' | 'start'>('start');
   const [error, setError] = useState('');
   const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
-  const quit = useQuitGame();
+  const restart = useQuitGame({ ask: false }); // 서버에 판이 없을 때 처음부터
   const rids = useRef({ reroll: newRequestId(), start: newRequestId() }); // 다시 시도할 때 같은 요청 번호 (FR-12)
 
   // 손님 그림을 아직 안 골랐으면 하나 고른다
@@ -48,7 +48,7 @@ export default function GuestScreen() {
       set({ game: v, guestId: pickGuest([mine, s.guestId]).id });
     } catch (e){
       setGone(isSessionGone(e));
-      setError(errorMessage(e));
+      setError(`다른 손님을 맞이하지 못했어요. ${errorMessage(e)}`);
     } finally {
       setBusy(null);
     }
@@ -82,7 +82,8 @@ export default function GuestScreen() {
         ) : (
           <>
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            <PrimaryButton label={gone ? '처음부터 다시 시작' : error ? '다시 시도하기' : '상담 시작하기'} onPress={gone ? quit : error && failedAction === 'reroll' ? reroll : start} disabled={busy != null} />
+            {/* 다른 손님 맞이가 실패해도 지금 손님으로 상담을 시작할 수 있다. 다시 맞이는 아래 링크로 */}
+            <PrimaryButton label={gone ? '처음부터 다시 시작' : error && failedAction === 'start' ? '다시 시도하기' : '상담 시작하기'} onPress={gone ? restart : start} disabled={busy != null} />
           </>
         )
       }>

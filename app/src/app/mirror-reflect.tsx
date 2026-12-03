@@ -24,7 +24,7 @@ export default function MirrorReflectScreen() {
   const alive = useRef(true);
   const [failed, setFailed] = useState('');
   const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
-  const quit = useQuitGame();
+  const restart = useQuitGame({ ask: false }); // 서버에 판이 없을 때 처음부터
 
   // 거울이 천천히 밝아졌다 어두워졌다 한다
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function MirrorReflectScreen() {
           <Mirror width={240} height={320} reflection={playerImage(playerId)} reflectionOpacity={0.5} />
         </Animated.View>
         {failed ? (
-          <RetryCard title="거울이 잠깐 흐려졌어요" message={failed} onRetry={gone ? quit : reflect} retryLabel={gone ? '처음부터 다시 시작' : undefined} />
+          <RetryCard title="거울이 잠깐 흐려졌어요" message={failed} onRetry={gone ? restart : reflect} retryLabel={gone ? '처음부터 다시 시작' : undefined} />
         ) : (
           <>
             <Waiting text="거울이 그 말을 비추고 있어요" />

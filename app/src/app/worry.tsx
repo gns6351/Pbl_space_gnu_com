@@ -36,7 +36,7 @@ export default function WorryScreen() {
 
   const trimmed = text.trim();
   const length = Array.from(trimmed).length;
-  const tooShort = mode === 'write' && length < 5;
+  const tooShort = mode === 'write' && length > 0 && length < 5; // 쓰기 전에는 경고하지 않는다
   const valid = mode === 'example' ? !!picked : length >= 5 && length <= 300;
   const worry = mode === 'example' ? picked ?? '' : trimmed;
 
