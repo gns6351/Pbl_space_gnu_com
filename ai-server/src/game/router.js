@@ -2,7 +2,7 @@
 //   모든 POST에는 requestId가 필요하다. 같은 requestId 요청에는 저장된 결과를 돌려주고(연타·재전송에도 손님 대사는 한 번만 생성),
 //   한 세션의 요청은 하나씩 처리하며 처리 중 다른 요청은 409 BUSY로 거절한다(FR-12, NFR-02). 실패한 요청은 저장하지 않아 같은 requestId로 다시 시도할 수 있다.
 import express from 'express';
-import { loadGameContent, loadGamePrompts } from './content.js';
+import { loadGameContent, loadGamePrompts, memoryTtlMinutes, renderConsent } from './content.js';
 import { createGameSafety } from './safety.js';
 import { createGameAi } from './engine.js';
 import { createGameStore } from './store.js';
@@ -11,7 +11,8 @@ import * as flow from './flow.js';
 const RID = /^[A-Za-z0-9_-]{8,64}$/;
 
 export function createGameRouter({ settings, llm }) {
-  const store = createGameStore(settings.dataDir, { ttlMinutes: 120 });
+  // 방치 세션 정리 시간은 game.json에서 읽는다 (고치면 다음 정리부터 반영)
+  const store = createGameStore(settings.dataDir, { ttlMinutes: () => memoryTtlMinutes(settings.contentDir) });
   const ai = createGameAi({ llm, settings, log: store.log });
   const router = express.Router();
   const busy = new Map(); // sessionId → { requestId, promise }
@@ -92,7 +93,7 @@ export function createGameRouter({ settings, llm }) {
   // 동의 화면 문구·예시 걱정·턴 규칙 (FR-01, FR-02)
   router.get('/config', (req, res) => {
     const { game } = loadGameContent(settings.contentDir);
-    res.json({ version: game.version, consent: game.consent, worry: game.worry, utterance: game.utterance, examples: game.examples.map(({ id, topic, text }) => ({ id, topic, text })), turns: game.turns, help: game.help, llmMode: settings.llmMode });
+    res.json({ version: game.version, consent: renderConsent(game), worry: game.worry, utterance: game.utterance, examples: game.examples.map(({ id, topic, text }) => ({ id, topic, text })), turns: game.turns, help: game.help, llmMode: settings.llmMode });
   });
 
   // FR-01: 필수 동의 없이는 진행할 수 없다. 대화 저장은 별도 선택

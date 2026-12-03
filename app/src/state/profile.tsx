@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useGameConfig } from './use-game-config';
+
 // 기기에만 저장되는 값: 내 캐릭터, 동의 상태, 카드 보관함 (FR-01, FR-13, FR-14). 서버로 보내지 않는다.
 export type Card = {
   id: string;
@@ -12,13 +14,12 @@ export type Card = {
 };
 
 export type Consent = {
-  version: number; // 고지 내용이 바뀌면 CONSENT_VERSION을 올려 다시 묻는다
+  version: number; // 동의한 고지 내용의 버전. 서버 설정의 consent.version이 바뀌면 다시 묻는다
   saveCards: boolean; // (선택) 카드 저장 동의
   agreedAt: string; // ISO 날짜
 };
 
-// 동의 화면의 고지 내용(수집 목적·전송·보관·삭제)을 바꾸면 이 숫자를 올린다.
-export const CONSENT_VERSION = 3; // 판별 서버 저장 선택과 보관 안내
+// 동의 화면의 고지 내용(수집 목적·전송·보관·삭제)은 서버 설정(game.json의 consent)이 기준이고, 그 version과 같아야 유효한 동의다.
 
 const KEY_PLAYER = 'mirror.playerId';
 const KEY_CARDS = 'mirror.cards';
@@ -43,7 +44,9 @@ const ProfileContext = createContext<Ctx | null>(null);
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
-  const [consent, setConsentState] = useState<Consent | null>(null);
+  const [saved, setConsentState] = useState<Consent | null>(null); // 기기에 저장된 동의 (버전은 아래에서 확인)
+  const version = useGameConfig().consent.version;
+  const consent = saved && saved.version === version ? saved : null;
   const [cards, setCards] = useState<Card[]>([]);
 
   useEffect(() => {
@@ -56,8 +59,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         ]);
         setPlayerId(p);
         setCards(c ? (JSON.parse(c) as Card[]) : []);
-        const saved = k ? (JSON.parse(k) as Consent) : null;
-        setConsentState(saved && saved.version === CONSENT_VERSION ? saved : null);
+        setConsentState(k ? (JSON.parse(k) as Consent) : null);
       } catch {
         // 읽기 실패 시 빈 상태로 시작 (동의도 다시 묻는다)
       } finally {
@@ -94,7 +96,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         await AsyncStorage.setItem(KEY_PLAYER, id);
         setPlayerId(id);
       },
-      agree: (save) => saveConsent({ version: CONSENT_VERSION, saveCards: save, agreedAt: new Date().toISOString() }),
+      agree: (save) => saveConsent({ version, saveCards: save, agreedAt: new Date().toISOString() }),
       setSaveCards: async (save) => {
         if (consent) await saveConsent({ ...consent, saveCards: save });
       },
@@ -104,7 +106,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       removeCard: (id) => updateCards((list) => list.filter((c) => c.id !== id)),
       clearCards: () => updateCards(() => []),
     }),
-    [loaded, playerId, consent, cards, updateCards, saveConsent],
+    [loaded, playerId, consent, version, cards, updateCards, saveConsent],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

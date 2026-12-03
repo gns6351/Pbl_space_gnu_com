@@ -690,3 +690,37 @@ test('NFR-08: 모델이 추론 옵션을 거부해 다시 보낸 요청도 판�
     assert.equal(s.ai.log.filter((x) => x.error === 'THINKING_UNSUPPORTED').length, 1);
   } finally { console.warn = warn; await t.close(); }
 });
+test('FR-01: 동의 문구의 보관 기간·방치 정리 시간은 설정 값으로 채워 보내고, 방치 정리도 그 값을 따른다', async () => {
+  const contentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'game-content-'));
+  fs.cpSync(FIXTURE, contentDir, { recursive: true });
+  const file = path.join(contentDir, 'game.json');
+  const game = JSON.parse(fs.readFileSync(file, 'utf8'));
+  game.consent.retention_days = 14;
+  game.limits.memory_ttl_minutes = 45;
+  fs.writeFileSync(file, JSON.stringify(game));
+  const t = await boot({ contentDir });
+  try {
+    const cfg = (await t.get('/api/game/config')).body;
+    const retention = cfg.consent.items.find((x) => x.id === 'retention').text;
+    assert.ok(retention.includes('14일') && retention.includes('45분'), retention);
+    assert.ok(cfg.consent.store_label.includes('14일'), cfg.consent.store_label);
+    assert.ok(!/\{(retention_days|memory_ttl)\}/.test(JSON.stringify(cfg.consent)), '채우지 않은 자리 없음');
+    assert.equal(cfg.consent.version, 3);
+    const a = await newGame(t);
+    const store = t.app.locals.game.store;
+    store.sweep(Date.now() + 44 * 60_000);
+    assert.equal((await t.get(`/api/game/sessions/${a.id}`, { 'x-player-id': P })).status, 200, '45분 전에는 남음');
+    store.sweep(Date.now() + 46 * 60_000);
+    assert.equal((await t.get(`/api/game/sessions/${a.id}`, { 'x-player-id': P })).status, 404, '45분이 지나면 정리');
+  } finally { await t.close(); fs.rmSync(contentDir, { recursive: true, force: true }); }
+});
+test('FR-01·02: 앱에 넣어 둔 동의 문구·예시 걱정(서버를 못 쓸 때)이 서버 설정과 같다', async () => {
+  const contentDir = fileURLToPath(new URL('../content/', import.meta.url));
+  const app = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../../app/src/data/game-config.json', import.meta.url)), 'utf8'));
+  const t = await boot({ contentDir });
+  try {
+    const cfg = (await t.get('/api/game/config')).body;
+    assert.deepEqual(app.consent, cfg.consent, 'app/src/data/game-config.json의 consent를 GET /config 값으로 맞춰 주세요');
+    assert.deepEqual(app.examples, cfg.examples, 'app/src/data/game-config.json의 examples를 GET /config 값으로 맞춰 주세요');
+  } finally { await t.close(); }
+});
