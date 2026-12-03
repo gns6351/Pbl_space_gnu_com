@@ -23,7 +23,7 @@ export default function ConsentScreen() {
     try { await agree(save); }
     catch { notify('동의를 저장하지 못했어요', '다시 시도해 주세요.'); return; }
     set({ saveConsent: save });
-    router.replace('/worry');
+    router.replace({ pathname: '/worry', params: { from: 'consent' } });
   };
 
   return (

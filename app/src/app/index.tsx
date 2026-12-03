@@ -6,26 +6,17 @@ import { Mirror } from '@/components/mirror';
 import { Screen } from '@/components/screen';
 import { playerImage } from '@/data/players';
 import { useProfile } from '@/state/profile';
-import { useSession } from '@/state/session';
+import { useStartGame } from '@/state/use-start-game';
 import { C } from '@/theme/colors';
 import { HAND } from '@/theme/fonts';
 
 // 홈. 처음 실행이면 캐릭터 고르기로, 동의가 저장돼 있으면 바로 걱정 입력으로 간다.
 export default function HomeScreen() {
-  const { reset, set } = useSession();
-  const { loaded, playerId, consent, cards } = useProfile();
+  const { loaded, playerId, cards } = useProfile();
+  const start = useStartGame();
 
   if (loaded && !playerId) return <Redirect href="/character" />;
 
-  const start = () => {
-    reset();
-    if (consent) {
-      set({ saveConsent: consent.saveCards });
-      router.push('/worry');
-    } else {
-      router.push('/consent');
-    }
-  };
 
   return (
     <Screen

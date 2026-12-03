@@ -18,16 +18,16 @@ const errCode = (err) => (err?.name === 'AbortError' || /timed? ?out|timeout|abo
 //   결과: 형식이 맞으면 judge의 값, 아니면 { error }. 오류·지연도 { error }로 돌려준다(던지지 않음)
 //   calls 배열에 호출마다 기록이 쌓인다(모델·지연·토큰·실패 사유·원문 응답)
 export function createAsker(llm, timeoutMs, calls) {
-  return async function ask(kind, prompt, vars, { attempt = 1, judge, mockInput }) {
+  return async function ask(kind, prompt, vars, { attempt = 1, judge, mockInput, allowRetry }) {
     const t0 = Date.now();
     const base = { kind, attempt, at: new Date(t0).toISOString(), llmMode: llm.mode, model: llm.modelFor?.(kind) ?? null, prompt: `${prompt.ref}@${prompt.hash}` };
     try {
-      const { raw, meta } = await withTimeout((signal) => llm.call(kind, { promptText: renderPrompt(prompt, vars), schema: prompt.schema, temperature: prompt.temperature, mockInput, attempt, signal }), timeoutMs);
+      const { raw, meta } = await withTimeout((signal) => llm.call(kind, { promptText: renderPrompt(prompt, vars), schema: prompt.schema, temperature: prompt.temperature, mockInput, attempt, signal, allowRetry }), timeoutMs);
       const j = judge(raw);
       calls.push({ ...base, ...meta, latencyMs: Date.now() - t0, raw, valid: j.valid, error: j.error || null });
       return j.valid ? j : { error: j.error };
     } catch (err) {
-      calls.push({ ...base, latencyMs: Date.now() - t0, valid: false, error: errCode(err), message: String(err?.message || err).slice(0, 300) });
+      calls.push({ ...base, latencyMs: Date.now() - t0, valid: false, error: errCode(err), message: String(err?.message || err).slice(0, 300), extraCalls: err?.extraCalls || 0 });
       return { error: errCode(err) };
     }
   };

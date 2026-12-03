@@ -7,6 +7,7 @@ export type Card = {
   createdAt: string; // ISO 날짜
   worry: string;
   text: string; // 거울이 돌려준 말 (사용자가 고친 최종본)
+  advice?: string; // 손님에게 한 말 (원문, NFR-03). 예전에 저장한 카드에는 없다
   decision: string | null;
 };
 

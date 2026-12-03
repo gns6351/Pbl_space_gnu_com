@@ -74,6 +74,16 @@ export default function TalkScreen() {
     }
   };
 
+  // 실패한 말을 입력창으로 돌려준다. 선택지였으면 선택지로 돌아간다
+  const backToInput = () => {
+    if (pending && 'text' in pending.input) {
+      setDraft(pending.text);
+      setFreeMode(true);
+    }
+    setPending(null);
+    setFailed('');
+  };
+
   const pick = (c: { id: string; text: string }) => request({ input: { choiceId: c.id }, text: c.text, rid: newRequestId() });
   const sendText = () => {
     const text = draft;
@@ -155,6 +165,9 @@ export default function TalkScreen() {
               message={failed}
               retryLabel={gone ? '처음부터 다시 시작' : pending ? '다시 보내기' : '다시 시도하기'}
               onRetry={() => (gone ? quit() : pending ? request(pending) : finish())}
+              // 같은 말이 계속 실패하면 고쳐 쓰거나 다른 답을 고를 수 있게 (FR-12). 다음 전송은 새 요청 번호를 쓴다
+              onQuit={gone ? undefined : backToInput}
+              quitLabel={!pending ? '대화 이어 가기' : 'text' in pending.input ? '고쳐 쓰기' : '다른 답 고르기'}
             />
           </View>
         ) : (

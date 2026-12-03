@@ -96,8 +96,11 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
         v = r.body;
       }
       if (v.stage === 'judge') {
-        const edited = persona.verdict === 'modify' && v.mirror.returned ? Array.from(`${v.mirror.returned} (조금 고침)`).slice(0, 300).join('') : null;
-        r = await post(`/api/game/sessions/${id}/decision`, { verdict: persona.verdict, edited });
+        // 원문만 보여 준 판은 고칠 수 없으니 '수정' 성향이어도 받아들이기로 끝낸다 (FR-09)
+        const canEdit = persona.verdict === 'modify' && v.mirror.returned;
+        const edited = canEdit ? Array.from(`${v.mirror.returned} (조금 고침)`).slice(0, 300).join('') : null;
+        const verdict = persona.verdict === 'modify' && !canEdit ? 'accept' : persona.verdict;
+        r = await post(`/api/game/sessions/${id}/decision`, { verdict, edited });
         v = r.body;
       }
       const raw = gameStore ? await gameStore.get(id) : null;
