@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { canChangeServer, checkServer, deleteSession, errorMessage, getServerUrl, listSavedSessions, normalizeServerUrl, SavedSession, setServerUrl } from '@/api/game';
+import { canChangeServer, deleteSession, errorMessage, getServerUrl, listSavedSessions, normalizeServerUrl, SavedSession, serverCheckMessage, setServerUrl, testServer } from '@/api/game';
 import { SecondaryButton } from '@/components/buttons';
 import { ConsentNotice } from '@/components/consent-notice';
 import { Screen } from '@/components/screen';
@@ -55,7 +55,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen step="" action="닫기" onAction={closeScreen} glowAt="50% -20%">
-      {canChangeServer ? <ServerSection /> : null}
+      <ServerSection />
 
       {/* 내 캐릭터 */}
       <Section title="내 캐릭터">
@@ -122,41 +122,71 @@ export default function SettingsScreen() {
   );
 }
 
-// 서버 주소: APK를 다시 빌드하지 않고 PC 서버 주소(IP)를 바꿀 수 있게 한다
+// 서버 주소·연결 테스트
+//   앱: APK를 다시 빌드하지 않고 PC 서버 주소(IP)를 바꾸고, 저장 전에 연결을 시험할 수 있다
+//   웹: 주소는 바꾸지 않고(같은 주소의 /api/game) 연결 테스트만 한다
 function ServerSection() {
   const [current, setCurrent] = useState<string | null>(null);
   const [input, setInput] = useState('');
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState<'test' | 'save' | null>(null);
 
   useEffect(() => {
     getServerUrl().then((url) => { setCurrent(url); setInput(url); }).catch(() => setCurrent(''));
   }, []);
 
+  // 저장하지 않고 연결만 시험한다 (앱: 입력한 주소, 웹: 지금 주소)
+  const test = async () => {
+    const url = canChangeServer ? normalizeServerUrl(input) : current;
+    if (!url) { setStatus({ ok: false, text: '주소 형식이 맞지 않아요. 예: 192.168.0.10' }); return; }
+    setBusy('test');
+    setStatus({ ok: true, text: '연결을 확인하는 중…' });
+    const result = await testServer(url);
+    const unsaved = canChangeServer && url !== current;
+    setStatus({ ok: result.ok, text: serverCheckMessage(result) + (result.ok && unsaved ? ' 이 주소를 쓰려면 저장해 주세요.' : '') });
+    setBusy(null);
+  };
+
   const save = async () => {
     const url = normalizeServerUrl(input);
-    if (!url) { setStatus('주소 형식이 맞지 않아요. 예: 192.168.0.10'); return; }
-    setBusy(true);
-    setStatus('연결을 확인하는 중…');
+    if (!url) { setStatus({ ok: false, text: '주소 형식이 맞지 않아요. 예: 192.168.0.10' }); return; }
+    setBusy('save');
+    setStatus({ ok: true, text: '연결을 확인하는 중…' });
     try {
-      const ok = await checkServer(url);
+      const result = await testServer(url);
       await setServerUrl(url);
       setCurrent(url);
       setInput(url);
-      setStatus(ok ? '연결됐어요. 이 주소로 상담을 시작해요.' : '저장했지만 연결되지 않았어요. 서버가 켜져 있는지, 같은 와이파이인지 확인해 주세요.');
+      setStatus(result.ok
+        ? { ok: true, text: '연결됐어요. 이 주소로 상담을 시작해요.' }
+        : { ok: false, text: '저장했지만 연결되지 않았어요. ' + serverCheckMessage(result) });
     } catch {
-      setStatus('주소를 저장하지 못했어요. 다시 시도해 주세요.');
+      setStatus({ ok: false, text: '주소를 저장하지 못했어요. 다시 시도해 주세요.' });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
+
+  const statusView = status ? (
+    <Text style={[styles.body, !status.ok && { color: C.danger }]} accessibilityLiveRegion="polite">{status.text}</Text>
+  ) : null;
+
+  if (!canChangeServer) {
+    return (
+      <Section title="서버 연결">
+        <Text style={styles.body}>이 웹 주소의 {current ?? '/api/game'} 로 상담소 서버에 연결해요.</Text>
+        <SecondaryButton label={busy ? '확인 중…' : '서버 연결 테스트'} disabled={!!busy || current === null} onPress={test} />
+        {statusView}
+      </Section>
+    );
+  }
 
   return (
     <Section title="서버 주소">
       <Text style={styles.body}>{current ? `지금 주소: ${current}` : current === '' ? '아직 서버 주소가 없어요.' : ' '}</Text>
       <TextInput
         value={input}
-        onChangeText={(text) => { setInput(text); setStatus(''); }}
+        onChangeText={(text) => { setInput(text); setStatus(null); }}
         placeholder="예: 192.168.0.10 (PC의 와이파이 IP)"
         placeholderTextColor={C.sub}
         autoCapitalize="none"
@@ -166,8 +196,9 @@ function ServerSection() {
         style={styles.input}
       />
       <Text style={styles.small}>IP만 넣으면 http://IP:3000/api/game 으로 맞춰요. 상담 중에는 바꾸지 마세요.</Text>
-      <SecondaryButton label={busy ? '확인 중…' : '저장하고 연결 확인'} disabled={busy || !input.trim()} onPress={save} />
-      {status ? <Text style={styles.body} accessibilityLiveRegion="polite">{status}</Text> : null}
+      <SecondaryButton label={busy === 'test' ? '확인 중…' : '연결 테스트'} disabled={!!busy || !input.trim()} onPress={test} />
+      <SecondaryButton label={busy === 'save' ? '확인 중…' : '저장하고 연결 확인'} disabled={!!busy || !input.trim()} onPress={save} />
+      {statusView}
     </Section>
   );
 }
