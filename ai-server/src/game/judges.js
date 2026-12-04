@@ -1,16 +1,20 @@
 // 게임 AI 출력 형식 검사. 통과하면 { valid: true, ...값 }, 아니면 { valid: false, error }
 const cp = (s) => [...String(s ?? '')].length;
-const ATTITUDES = ['empathy', 'specify', 'explore'];
+// 선택지 태도. 이 순서(공감 → 구체적 상황 묻기 → 생각 살펴보기)로 하나씩 보여 준다
+export const ATTITUDES = ['empathy', 'specify', 'explore'];
 
 function parse(raw) {
   try { const p = JSON.parse(raw); return p && typeof p === 'object' && !Array.isArray(p) ? p : null; } catch { return null; }
 }
 const str = (v, max) => typeof v === 'string' && v.trim() && cp(v.trim()) <= max;
 
-function choicesOk(list, n) {
-  if (!Array.isArray(list) || list.length < n.min || list.length > n.max) return null;
-  const out = list.map((c) => ({ text: typeof c?.text === 'string' ? c.text.trim() : '', attitude: ATTITUDES.includes(c?.attitude) ? c.attitude : null }));
-  return out.every((c) => c.text && cp(c.text) <= 80) ? out : null;
+// 선택지는 세 태도가 하나씩 정확히 3개. 모델이 순서를 바꿔 내도 태도 순서로 맞춘다
+function choicesOk(list) {
+  if (!Array.isArray(list) || list.length !== ATTITUDES.length) return null;
+  const out = list.map((c) => ({ text: typeof c?.text === 'string' ? c.text.trim() : '', attitude: c?.attitude }));
+  if (!out.every((c) => c.text && cp(c.text) <= 80)) return null;
+  const sorted = ATTITUDES.map((a) => out.find((c) => c.attitude === a));
+  return sorted.every(Boolean) ? sorted : null;
 }
 
 // 손님 카드 (FR-03)
@@ -20,7 +24,7 @@ export function makeJudgeGuest(safety) {
     if (!p) return { valid: false, error: 'JSON_PARSE' };
     const limits = { name: 20, age: 12, role: 30, background: 160, situation: 220, core_conflict: 120, automatic_thought: 80, opening: 220 };
     for (const [k, max] of Object.entries(limits)) if (!str(p[k], max)) return { valid: false, error: `FIELD_${k}` };
-    const choices = choicesOk(p.choices, { min: 2, max: 3 });
+    const choices = choicesOk(p.choices);
     if (!choices) return { valid: false, error: 'CHOICES' };
     const card = Object.fromEntries(Object.keys(limits).map((k) => [k, p[k].trim()]));
     if (safety.banned(JSON.stringify([card, choices])).length) return { valid: false, error: 'BANNED' };
@@ -36,7 +40,7 @@ export function makeJudgeTurn(safety, choiceCount) {
     if (p.player_risk === true) return { valid: true, playerRisk: true };
     if (!str(p.reply, 300)) return { valid: false, error: 'REPLY' };
     if (typeof p.player_risk !== 'boolean') return { valid: false, error: 'RISK_FIELD' };
-    const choices = choiceCount ? choicesOk(p.choices, { min: 2, max: 3 }) : [];
+    const choices = choiceCount ? choicesOk(p.choices) : [];
     if (!choices) return { valid: false, error: 'CHOICES' };
     const facts = Array.isArray(p.facts) ? p.facts.filter((f) => typeof f === 'string' && f.trim()).map((f) => f.trim().slice(0, 120)).slice(0, 5) : [];
     if (safety.banned(JSON.stringify([p.reply, choices])).length) return { valid: false, error: 'BANNED' };

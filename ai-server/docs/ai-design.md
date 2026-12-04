@@ -20,8 +20,8 @@ flowchart LR
 | 호출 종류 | 하는 일 | 프롬프트 | 요구사항 |
 |---|---|---|---|
 | `g_risk` | 걱정 입력의 위험 판정 (규칙에 안 걸린 경우만) | `content/prompts/risk/` | FR-10 |
-| `g_guest` | 걱정을 닮은 손님 카드 + 첫 선택지. 실패하면 1회 재시도 후 예시 손님 | `content/prompts/guest/` | FR-03 |
-| `g_turn` | 손님 대사 + 선택지 2~3개 + 새로 알게 된 사실 + 플레이어 발화의 위험 여부 (한 번의 호출) | `content/prompts/turn/` | FR-04, FR-10, NFR-01 |
+| `g_guest` | 걱정을 닮은 손님 카드 + 첫 선택지 3개. 실패하면 1회 재시도 후 예시 손님 | `content/prompts/guest/` | FR-03 |
+| `g_turn` | 손님 대사 + 선택지 3개 + 새로 알게 된 사실 + 플레이어 발화의 위험 여부 (한 번의 호출) | `content/prompts/turn/` | FR-04, FR-10, NFR-01 |
 | `g_judge` | 직접 입력한 말이 조언인지 판정: `ok`·`not_advice`·`blame`·`risk` | `content/prompts/judge/` | FR-06 |
 | `g_mirror` | 고른 조언을 플레이어 자신에게 하는 말로 변환 | `content/prompts/mirror/` | FR-08 |
 | `g_check` | 변환문의 의미 점검: 반전·내용 추가·강요(새 당위·선택 삭제·결심 생성) | `content/prompts/check/` | FR-08, NFR-03 |
@@ -46,7 +46,7 @@ flowchart LR
 
 | 바꾸고 싶은 것 | 파일 |
 |---|---|
-| 손님 말투·성격, 선택지 스타일 | `content/prompts/guest/v1.md`, `turn/v1.md` |
+| 손님 말투·성격, 손님 반응, 선택지 스타일 | `content/prompts/guest/v2.md`, `turn/v2.md` (v1은 비교용으로 남김) |
 | 조언 판정 기준 | `content/prompts/judge/v1.md` |
 | 변환 방식, 점검 기준 | `content/prompts/mirror/v1.md`, `check/v1.md` |
 | 동의 문구, 예시 걱정, 턴 수, 호출 상한, 방치 세션 정리 시간, 도움 안내 문구 | `content/game.json` (동의 문구·예시 걱정은 앱이 `GET /config`로 받아 보여 줌. 고친 뒤 `app/src/data/game-config.json`도 같은 값으로 맞춤, `npm test`가 확인. 동의 문구 내용을 바꾸면 `consent.version`을 올림) |
@@ -57,7 +57,9 @@ flowchart LR
 
 콘텐츠와 프롬프트는 요청마다 다시 읽으므로 서버를 재시작하지 않아도 바로 반영됩니다.
 
-**프롬프트를 크게 바꿀 때**는 기존 파일을 고치지 말고 `v2.md`를 새로 만든 뒤 `.env`의 `GAME_PROMPT_VERSION=v2`로 바꿔 비교하세요. 세션 기록에 프롬프트 버전과 해시가 남습니다. 바꾼 뒤에는 `npm run risk`와 `npm run sim`으로 다시 확인합니다.
+**프롬프트를 크게 바꿀 때**는 기존 파일을 고치지 말고 다음 버전 파일(예: `v3.md`)을 새로 만든 뒤 `.env`의 `GAME_PROMPT_VERSION`을 그 버전으로 바꿔 비교하세요. 그 버전 파일이 없는 종류는 바로 아래 버전을 씁니다(지금 `v2`는 `guest`·`turn`만 있고 나머지는 `v1`). 호출 로그의 `prompt`(종류@버전@해시)에 실제로 쓴 버전이 남습니다. 바꾼 뒤에는 `npm run risk`와 `npm run sim`으로 다시 확인합니다.
+
+**선택지 규칙** (`v2`부터): 선택지는 공감(`empathy`) → 구체적 상황 묻기(`specify`) → 생각 살펴보기(`explore`) 순서로 하나씩 정확히 3개입니다. 모델이 순서를 바꿔 내면 서버가 태도 순서로 맞추고, 개수가 다르거나 태도가 빠지거나 겹치면 형식 오류로 보고 다시 생성합니다(`src/game/judges.js`). 앱은 선택지 위에 태도 이름을 작게 보여 줍니다.
 
 ## 모의(mock) 모드
 키가 없으면 AI 대신 정해진 가짜 응답을 씁니다(`src/game/mocks.js`). 내용은 의미 없지만 앱 화면과 흐름을 끝까지 시험할 수 있습니다. 입력에 태그를 붙이면 특정 경로로 보낼 수 있습니다.

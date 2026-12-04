@@ -11,7 +11,7 @@ try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env가 없으�
 
 const env = process.env;
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = 'gemini-3.6-flash'; // 2026-12-04 비교로 정함(docs/requirements.md "모델 선정")
 
 export function loadSettings(overrides = {}) {
   const s = {
@@ -33,7 +33,7 @@ export function loadSettings(overrides = {}) {
     gameTimeoutMs: Number(env.GAME_TIMEOUT_MS || 9000),
     // 거울 장면(변환·점검, 최대 4회) 호출 1회 시간 제한(ms). 4회 × 5초 = 20초 (NFR-01)
     gameMirrorTimeoutMs: Number(env.GAME_MIRROR_TIMEOUT_MS || 5000),
-    gamePromptVersion: env.GAME_PROMPT_VERSION || 'v1',
+    gamePromptVersion: env.GAME_PROMPT_VERSION || 'v2',
     llmModeEnv: oneOf(env.LLM_MODE, ['live', 'mock'], ''),
     ...overrides,
   };

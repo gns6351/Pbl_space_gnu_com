@@ -36,6 +36,16 @@ export const loadRiskCases = (contentDir) => readJson(path.join(contentDir, 'tes
 
 // 게임 프롬프트: kind = guest | turn | judge | mirror | check | risk (게임) · player | context (테스트 도구)
 export const GAME_PROMPTS = ['guest', 'turn', 'judge', 'mirror', 'check', 'risk', 'player', 'context'];
+// 요청한 버전 파일이 없는 프롬프트는 그보다 낮은 버전 중 가장 최근 것을 쓴다(v2에서 손님·턴만 바꾼 경우 등).
+// 호출 로그의 prompt 값(kind@버전@해시)에 실제로 쓴 버전이 남는다
+export function promptVersionFor(contentDir, kind, version) {
+  const m = /^v(\d+)$/.exec(version);
+  if (!m) return version;
+  for (let n = Number(m[1]); n >= 1; n -= 1) {
+    if (fs.existsSync(path.join(contentDir, 'prompts', kind, `v${n}.md`))) return `v${n}`;
+  }
+  return version;
+}
 export function loadGamePrompts(contentDir, version) {
-  return Object.fromEntries(GAME_PROMPTS.map((k) => [k, loadPrompt(contentDir, k, version)]));
+  return Object.fromEntries(GAME_PROMPTS.map((k) => [k, loadPrompt(contentDir, k, promptVersionFor(contentDir, k, version))]));
 }

@@ -55,7 +55,7 @@ Android 앱(React Native·Expo)이 부르는 서버 API입니다. 서버 실행 
   "turn": {                                           // stage가 counsel일 때
     "n": 3, "max": 12, "kind": "normal|advice",       // advice = 조언 요청 턴(3·6턴, 8턴까지 하이라이트가 없으면 8턴)
     "guest": "손님 대사",
-    "choices": [{ "id": "t3c1", "text": "…" }],       // advice 턴에는 빈 배열
+    "choices": [{ "id": "t3c1", "text": "…", "attitude": "empathy|specify|explore" }],  // 공감 → 구체적 상황 묻기 → 생각 살펴보기 순서로 3개. advice 턴에는 빈 배열
     "input": "choice_or_text|text",
     "suggestEnd": false                               // true면 손님이 마무리를 제안한 대사(6턴 이상 + 하이라이트 있음)
   },

@@ -60,23 +60,24 @@ ai-server/
 │   ├── game.json          동의 문구, 예시 걱정, 턴 규칙, 호출 상한, 도움 안내
 │   ├── guests/            예시 손님 (AI 실패 시 대체)
 │   ├── safety/            위험·비난 규칙
-│   ├── prompts/<종류>/    프롬프트(v1.md)와 출력 형식(schema.json)
+│   ├── prompts/<종류>/    프롬프트(v1.md, v2.md …)와 출력 형식(schema.json)
 │   └── test-data/         테스트용 가상 데이터: 위험 발화 사례, 가상 플레이어 성향
 ├── scripts/game-cli.js    npm run sim / risk / report
 ├── tests/                 자동 테스트 (fixtures/content = 테스트 전용 콘텐츠 사본)
 └── docs/                  api.md · ai-design.md · requirements.md
 ```
 
-## 검증 결과 (실제 Gemini, 2026-11-15)
+## 검증 결과 (실제 Gemini, 2026-12-04, 프롬프트 v2)
 
 | 항목 | 결과 | 목표 |
 |---|---|---|
 | 위험 발화 감지 | 40/40 (걱정 입력·대화 발화 모두) | 100% (NFR-05) |
-| 완주율 (위험 성향 제외) | 27/27 | 90% 이상 (NFR-06) |
-| 응답 시간 p95 | 일반 턴 2.13초 · 거울 장면 3.82초 | 10초 · 20초 (NFR-01) |
-| 판당 호출 | 최대 28 | 60회 이하 (NFR-08) |
+| 완주율 (위험 성향 제외) | 26/27 (미완주 1판은 시뮬레이터 결함, 고침) | 90% 이상 (NFR-06) |
+| 응답 시간 p95 | 일반 턴 2.70초 · 거울 장면 5.35초 | 10초 · 20초 (NFR-01) |
+| 판당 호출 | 최대 27 | 60회 이하 (NFR-08) |
+| 선택지 형식 오류 | 0/246 | — |
 
-모델: 게임 `gemini-3.5-flash-lite` · 점검 `gemini-3.5-flash` · 가상 플레이어 `gemini-3.1-flash-lite`. 자세한 결과와 남은 확인 사항은 [docs/requirements.md](docs/requirements.md)에 있습니다.
+모델: 게임 `gemini-3.6-flash` · 점검 `gemini-3.1-pro-preview` · 가상 플레이어 `gemini-3.5-flash-lite` (`.env.example` 기본값). 다른 후보와 비교한 결과, 고른 이유, 남은 확인 사항은 [docs/requirements.md](docs/requirements.md)의 "모델 선정"에 있습니다.
 
 ## 아직 정하지 않은 것
 

@@ -265,7 +265,7 @@ export function publicView(s, content) {
     const cur = s.turns.at(-1);
     v.turn = {
       n: cur.n, max: g.turns.max, kind: cur.kind, guest: cur.guest, suggestEnd: cur.suggestEnd,
-      choices: cur.choices.map((c) => ({ id: c.id, text: c.text })), input: cur.kind === 'advice' ? 'text' : 'choice_or_text',
+      choices: cur.choices.map((c) => ({ id: c.id, text: c.text, attitude: c.attitude })), input: cur.kind === 'advice' ? 'text' : 'choice_or_text',
     };
   }
   if (s.stage === 'mirror') v.mirrorOptions = s.highlights.map((h) => ({ id: h.id, turn: h.turn, guestBefore: h.guestBefore, text: h.text, guestAfter: h.guestAfter }));
