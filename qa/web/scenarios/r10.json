@@ -52,6 +52,11 @@
   "max": 600
  },
  {
+  "click": "직접 쓰기",
+  "exact": true,
+  "shot": false
+ },
+ {
   "fill": "textarea",
   "value": "#slow 천천히 말해 줘",
   "shot": false
