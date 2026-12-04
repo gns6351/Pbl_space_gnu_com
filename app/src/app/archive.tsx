@@ -17,7 +17,7 @@ function formatDate(iso: string) {
 
 // 08 카드 보관함 (FR-14). 기기에만 저장된 카드를 보여 주고 지울 수 있다.
 export default function ArchiveScreen() {
-  const { cards, removeCard } = useProfile();
+  const { cards, removeCard, consent } = useProfile();
   const start = useStartGame();
   const remove = async (id: string) => {
     if (!(await confirm('이 카드를 삭제할까요?', '삭제한 카드는 되돌릴 수 없어요.', '삭제'))) return;
@@ -35,7 +35,12 @@ export default function ArchiveScreen() {
         <Text style={styles.title}>거울이 돌려준 말들</Text>
       </View>
       {cards.length === 0 ? (
-        <Text style={[styles.body, { paddingVertical: 40, textAlign: 'center' }]}>아직 보관한 카드가 없어요.</Text>
+        <View style={{ paddingVertical: 40, gap: 8 }}>
+          <Text style={[styles.body, { textAlign: 'center' }]}>아직 보관한 카드가 없어요.</Text>
+          {consent && !consent.saveCards ? (
+            <Text style={[styles.body, { textAlign: 'center' }]}>카드 저장이 꺼져 있어요. 설정에서 &apos;돌려받은 문장 카드 저장&apos;을 켜면 다음 상담부터 이 폰에 카드가 남아요.</Text>
+          ) : null}
+        </View>
       ) : (
         cards.map((c, i) => (
           <View key={c.id} style={[styles.card, i === 0 && styles.cardLatest, CRAYON && plain]}>
@@ -57,7 +62,7 @@ export default function ArchiveScreen() {
           </View>
         ))
       )}
-      <Text style={styles.note}>기기에 저장한 카드예요. 서버에 보관한 상담은 설정에서 삭제해요.</Text>
+      <Text style={styles.note}>이 폰에 저장한 카드예요. 서버에 보관한 상담 기록은 설정 → 서버에 보관한 상담에서 보고 지울 수 있어요.</Text>
     </Screen>
   );
 }
