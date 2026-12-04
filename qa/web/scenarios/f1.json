@@ -1,0 +1,91 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "직접 쓰기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "그 마음이면 많이 초조했겠어요",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "직접 쓰기 보낸 뒤(2턴: 선택지)",
+  "wait": 2500
+ },
+ {
+  "pw": "return await page.getByLabel('답장 입력').locator('visible=true').count()",
+  "shot": false
+ },
+ {
+  "click": "2턴 공감 선택지",
+  "label": "3턴(조언 요청: 입력창)",
+  "wait": 2000
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 전에 친구 앞에서 한 번 연습해 보면 어때?",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "조언 보낸 뒤(4턴: 선택지)",
+  "wait": 2500
+ },
+ {
+  "click": "4턴 공감 선택지",
+  "label": "5턴",
+  "wait": 2000
+ },
+ {
+  "click": "직접 쓰기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "#error 천천히 이야기해 줘도 돼요",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "직접 쓰기 실패",
+  "wait": 2500
+ },
+ {
+  "pw": "return await page.getByLabel('답장 입력').locator('visible=true').count()",
+  "shot": false
+ }
+]

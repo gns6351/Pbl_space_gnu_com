@@ -49,7 +49,7 @@ flowchart LR
 |---|---|
 | 손님 말투·성격, 손님 반응, 선택지 스타일 | `content/prompts/guest/v2.md`, `turn/v2.md` (v1은 비교용으로 남김) |
 | 조언 판정 기준 | `content/prompts/judge/v1.md` |
-| 변환 방식, 점검 기준 | `content/prompts/mirror/v1.md`, `check/v1.md` |
+| 변환 방식, 점검 기준 | `content/prompts/mirror/v2.md`, `check/v1.md` (mirror v1은 비교용으로 남김) |
 | 동의 문구, 예시 걱정, 턴 수, 호출 상한, 방치 세션 정리 시간, 도움 안내 문구 | `content/game.json` (동의 문구·예시 걱정은 앱이 `GET /config`로 받아 보여 줌. 고친 뒤 `app/src/data/game-config.json`도 같은 값으로 맞춤, `npm test`가 확인. 동의 문구 내용을 바꾸면 `consent.version`을 올림) |
 | 예시 손님 (AI 실패 시 대체) | `content/guests/examples.json` |
 | 위험·비난 규칙 | `content/safety/rules.json` |

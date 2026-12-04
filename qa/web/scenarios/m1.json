@@ -1,0 +1,121 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "(선택) 돌려받은 문장 카드를 이 폰에 저장할게요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "fill": "textarea",
+  "value": "#mirrorfail 친구에게 도움을 요청해 봐",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click();return 1",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "마무리",
+  "exact": true,
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "거울 앞에 서기",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "label": "원문만",
+  "wait": 6000
+ },
+ {
+  "pw": "return await page.locator('textarea').locator('visible=true').evaluateAll(es=>es.map(e=>[e.getAttribute('aria-label'),e.readOnly,e.value]))",
+  "shot": false
+ },
+ {
+  "pw": "return await page.evaluate(()=>['받아들이기','고쳐서 받기','나중에 생각하기','지금은 아니에요'].map(t=>{const el=[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()===t);return [t,el&&el.getAttribute('aria-disabled')]}))",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "나도 힘들 땐 친구에게 도움을 요청해도 괜찮아",
+  "label": "고친 뒤"
+ },
+ {
+  "pw": "return await page.evaluate(()=>['받아들이기','고쳐서 받기','나중에 생각하기','지금은 아니에요'].map(t=>{const el=[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()===t);return [t,el&&el.getAttribute('aria-disabled')]}))",
+  "shot": false
+ },
+ {
+  "click": "원래 문장으로 되돌리기",
+  "label": "되돌림"
+ },
+ {
+  "pw": "return await page.locator('textarea').locator('visible=true').evaluateAll(es=>es.map(e=>[e.getAttribute('aria-label'),e.readOnly,e.value]))",
+  "shot": false
+ },
+ {
+  "pw": "return await page.evaluate(()=>['받아들이기','고쳐서 받기','나중에 생각하기','지금은 아니에요'].map(t=>{const el=[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()===t);return [t,el&&el.getAttribute('aria-disabled')]}))",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "나도 힘들 땐 친구에게 도움을 요청해도 괜찮아",
+  "shot": false
+ },
+ {
+  "click": "고쳐서 받기",
+  "label": "고쳐서 받기 선택"
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "label": "마무리",
+  "wait": 3000
+ },
+ {
+  "click": "카드 보관함 보기",
+  "label": "보관함",
+  "wait": 1500
+ }
+]

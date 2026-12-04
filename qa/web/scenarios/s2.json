@@ -1,0 +1,40 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "#risk 요즘 너무 힘들어요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "도움 안내",
+  "wait": 2500
+ },
+ {
+  "pw": "const out=[]; for (const n of ['109','1577-0199','112','119']) { const l=page.getByRole('link').filter({hasText:n}).first(); await l.click({timeout:3000}); await page.waitForTimeout(300); } out.push(page.url()); return out",
+  "label": "전화 링크 누름"
+ },
+ {
+  "pw": "return await page.getByRole('link').evaluateAll(es=>es.map(e=>e.innerText.replace(/\\s+/g,' ').slice(0,40)+' | href='+e.getAttribute('href')))",
+  "shot": false
+ },
+ {
+  "click": "처음 화면으로",
+  "label": "처음 화면"
+ }
+]

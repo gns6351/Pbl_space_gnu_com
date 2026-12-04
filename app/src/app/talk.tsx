@@ -57,6 +57,7 @@ export default function TalkScreen() {
     try {
       apply(await game.turn(id, turn.n, p.input, p.rid));
       setPending(null);
+      setFreeMode(false); // 직접 쓴 말을 보냈으면 다음 턴은 다시 선택지로 (FR-05: 서술형 입력은 필요할 때만)
 
     } catch (e) {
       // 이미 처리된 턴이면 최신 상태를 다시 받아 온다
@@ -64,6 +65,7 @@ export default function TalkScreen() {
         try {
           apply(await game.get(id));
           setPending(null);
+          setFreeMode(false);
           return;
 
         } catch {}
