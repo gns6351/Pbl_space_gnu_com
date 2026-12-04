@@ -11,9 +11,9 @@ on:
         required: false
         default: ''
       abis:
-        description: 'CPU 종류 (쉼표로 구분). 64비트만: arm64-v8a'
+        description: 'CPU 종류 (쉼표로 구분). 기본값은 폰(arm)과 PC 에뮬레이터·블루스택(x86) 모두. 폰 64비트만: arm64-v8a'
         required: false
-        default: 'arm64-v8a,armeabi-v7a'
+        default: 'arm64-v8a,armeabi-v7a,x86_64,x86'
   # 이 파일을 고치는 PR에서는 빌드가 되는지 확인한다
   pull_request:
     paths:
@@ -47,7 +47,7 @@ jobs:
         env:
           NODE_ENV: production
           EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
-        run: ./gradlew assembleRelease -PreactNativeArchitectures="${{ inputs.abis || 'arm64-v8a' }}"
+        run: ./gradlew assembleRelease -PreactNativeArchitectures="${{ inputs.abis || 'arm64-v8a,armeabi-v7a,x86_64,x86' }}"
       - name: 파일 이름 정하기
         id: name
         run: echo "file=mirror-counsel-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
