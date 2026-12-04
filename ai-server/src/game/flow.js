@@ -215,9 +215,6 @@ export async function pickHighlight(s, d, ctx) {
 export async function decide(s, d, ctx) {
   requireStage(s, 'judge');
   if (!VERDICTS.includes(d.verdict)) throw new GameError('수용·수정·보류·거부 중 하나를 골라 주세요', 422, { field: 'verdict' });
-  if (s.mirror.shown === 'original_only' && d.edited != null && d.edited !== '') {
-    throw new GameError('원문만 표시된 경우에는 문장을 수정할 수 없어요', 422, { field: 'edited' });
-  }
   const edited = d.edited == null || (typeof d.edited === 'string' && !d.edited.trim()) ? null : text('edited', d.edited, ctx.content.game.edit);
   if (edited) {
     const hits = ctx.safety.risk(edited);
@@ -225,13 +222,15 @@ export async function decide(s, d, ctx) {
   }
   const aiDraft = s.mirror.self;
   // FR-09: '수정'은 문장을 실제로 고쳤을 때만, 다른 판단에는 수정본을 붙이지 않는다 (판단과 기록이 어긋나지 않게)
-  const changed = edited != null && edited !== String(aiDraft ?? '').trim();
+  //   거울에 보인 문장(점검을 통과한 변환문, 실패했으면 원문)을 기준으로 고쳤는지 본다. 원문만 보인 판도 직접 고칠 수 있다
+  const shown = String(aiDraft ?? s.mirror.original).trim();
+  const changed = edited != null && edited !== shown;
   if (d.verdict === 'modify' && !changed) throw new GameError('고친 문장을 입력해 주세요', 422, { field: 'edited', reason: 'modify_needs_edit' });
   if (d.verdict !== 'modify' && changed) throw new GameError('문장을 고쳤다면 수정으로 골라 주세요', 422, { field: 'verdict', reason: 'edited_needs_modify' });
   s.decision = { verdict: d.verdict, aiDraft, edited: changed ? edited : null, final: changed ? edited : aiDraft ?? s.mirror.original, at: now() };
   s.stage = 'done';
-  // FR-11: 저장 동의 시에만 반환 문장 카드를 보관
-  if (s.consent.store && aiDraft != null) {
+  // FR-11: 저장 동의 시에만 반환 문장 카드를 보관. 원문만 보인 판은 플레이어가 고쳐 쓴 문장이 있을 때만
+  if (s.consent.store && (aiDraft != null || changed)) {
     const card = {
       id: crypto.randomUUID(), sessionId: s.id, playerId: s.playerId, createdAt: now(),
       worry: s.worry.text, guest: s.guest.card.name, advice: s.mirror.original, returned: aiDraft, edited: s.decision.edited, final: s.decision.final, verdict: d.verdict,

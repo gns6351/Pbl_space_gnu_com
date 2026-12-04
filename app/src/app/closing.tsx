@@ -27,7 +27,9 @@ export default function ClosingScreen() {
   const hasCard = !!s.highlight && !!s.returned;
   // 문장이 길면 거울을 키워 잘리지 않게 한다 (라벨 두 줄 몫으로 20자 여유)
   const originalOnly = s.game?.mirror?.shown === 'original_only';
-  const displayed = originalOnly ? s.game?.mirror?.original : s.returned;
+  // 점검에 실패해 원문만 보였어도 플레이어가 직접 고쳐 썼으면 그 문장을 보여 준다 (FR-09)
+  const selfWritten = originalOnly && hasCard;
+  const displayed = originalOnly && !selfWritten ? s.game?.mirror?.original : s.returned;
   const fit = mirrorFit((displayed ?? '').length + 20);
   const savedId = useRef<string | null>(null);
 
@@ -76,7 +78,7 @@ export default function ClosingScreen() {
       <View style={{ alignItems: 'center' }}>
         {hasCard || originalOnly ? (
           <Mirror width={fit.width} height={fit.height} reflection={playerImage(playerId)} reflectionOpacity={fit.reflectionOpacity} style={{ paddingHorizontal: fit.width * 0.11, gap: 10 }}>
-            <Text style={styles.mirrorLabel}>{originalOnly ? '손님에게 한 말 · 원문' : '오늘 거울이 돌려준 말'}</Text>
+            <Text style={styles.mirrorLabel}>{selfWritten ? '오늘 내가 고쳐 쓴 말' : originalOnly ? '손님에게 한 말 · 원문' : '오늘 거울이 돌려준 말'}</Text>
             <Text style={[styles.mirrorText, fit.text, mirrorPanel]}>{displayed}</Text>
             {s.decision ? <Text style={styles.mirrorLabel}>내 선택 · {LABEL[s.decision]}</Text> : null}
           </Mirror>

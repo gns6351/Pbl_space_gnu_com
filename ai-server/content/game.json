@@ -2,7 +2,7 @@
   "version": "game-v1-draft",
   "_note": "거울상담소 게임 설정. 중간보고서 FR-01~12·NFR-01~08 기준. 고치면 서버 재시작 없이 다음 요청부터 반영된다. consent.retention_days(보관 기간, 지금 30일은 임시값이라 제작자가 정한다)와 limits.memory_ttl_minutes(진행 중 방치한 미동의 상담을 지우는 시간)는 동의 문구의 {retention_days}·{memory_ttl} 자리에 서버가 채워 앱에 보낸다(값만 바꾸면 앱 문구도 바뀜). 동의 문구의 내용을 바꾸면 consent.version을 올린다(앱이 다음 상담 때 동의를 다시 묻는다). limits.mirror_reserve = 상담 중에는 쓰지 않고 거울 장면(변환·점검 최대 4회)용으로 남겨 두는 호출 수.",
   "consent": {
-    "version": 3,
+    "version": 4,
     "title": "거울상담소 시작 전 안내",
     "items": [
       {
@@ -18,7 +18,7 @@
       {
         "id": "retention",
         "label": "보관 기간",
-        "text": "접수 때 선택한 대화와 반환 카드는 서버에 {retention_days}일 보관한 뒤 매시간 정리해요. 미선택 시 파일에 쓰지 않고 종료 10분 뒤 메모리에서 지워요. 진행 중 방치한 상담은 마지막 사용 {memory_ttl} 뒤 정리해요."
+        "text": "접수 때 선택한 대화와 반환 카드는 서버에 {retention_days}일 보관한 뒤 매시간 정리해요. 미선택 시 파일에 쓰지 않고 상담이 끝나면 바로 서버에서 지워요. 진행 중 방치한 상담은 마지막 사용 {memory_ttl} 뒤 정리해요."
       },
       {
         "id": "deletion",

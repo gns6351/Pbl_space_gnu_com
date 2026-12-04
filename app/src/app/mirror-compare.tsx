@@ -27,11 +27,12 @@ export default function MirrorCompareScreen() {
   const { playerId } = useProfile();
   const [text, setText] = useState(s.returned ?? s.highlight ?? '');
   const [decision, setDecision] = useState<(typeof DECISIONS)[number]['key'] | null>(null);
-  const failed = s.returned === null;
-  const returned = s.returned ?? '';
+  const failed = s.returned === null; // 점검 실패: 새 문장 없이 원문만 비춘다
+  // 거울에 보인 문장. 점검에 실패했으면 원문이고, 이것도 직접 고쳐 나에게 하는 말로 바꿀 수 있다 (FR-09)
+  const shown = s.returned ?? s.highlight ?? '';
   // FR-09: 문장을 실제로 고쳤을 때만 '고쳐서 받기'. 고치면 판단이 '고쳐서 받기'로 바뀐다
-  const changed = !failed && text.trim() !== returned.trim();
-  const options = failed ? DECISIONS.filter((d) => d.key !== '수정') : DECISIONS; // 원문만 보이면 고칠 수 없다
+  const changed = text.trim() !== shown.trim();
+  const options = DECISIONS;
   const [inputHeight, setInputHeight] = useState<number | null>(null); // 웹은 여러 줄 입력칸이 저절로 늘지 않는다
   const fit = mirrorFit(text.length); // 점검 실패: 새 문장 없이 원문만
 
@@ -47,7 +48,7 @@ export default function MirrorCompareScreen() {
     setSending(true);
     setError('');
     try {
-      if (!failed && !text.trim()) { setError('받아들일 문장을 입력해 주세요.'); return; }
+      if (!text.trim()) { setError('받아들일 문장을 입력해 주세요.'); return; }
       if (decision === '수정' && !changed) { setError('문장을 고친 뒤 고쳐서 받기를 골라 주세요.'); return; }
       const edited = changed ? text.trim() : undefined;
       const v = await game.decision(s.game.id, VERDICT[decision], edited, decisionRid);
@@ -62,7 +63,8 @@ export default function MirrorCompareScreen() {
         setError('저장된 판단을 확인하지 못했어요. 다시 시도해 주세요.');
         return;
       }
-      set({ game: v, decision: choice.key, returned: stored.aiDraft === null ? null : stored.final });
+      // 점검에 실패했어도 직접 고친 문장이 있으면 그것이 돌려받는 말이다
+      set({ game: v, decision: choice.key, returned: stored.aiDraft === null && stored.edited == null ? null : stored.final });
       router.replace('/closing');
     } catch (e) {
       setGone(isSessionGone(e));
@@ -74,7 +76,7 @@ export default function MirrorCompareScreen() {
 
   const edit = (value: string) => {
     setText(value);
-    if (value.trim() !== returned.trim()) setDecision('수정');
+    if (value.trim() !== shown.trim()) setDecision('수정');
     else if (decision === '수정') setDecision(null);
   };
 
@@ -102,14 +104,14 @@ export default function MirrorCompareScreen() {
             value={text}
             onChangeText={edit}
             onContentSizeChange={(e) => setInputHeight(e.nativeEvent.contentSize.height)}
-            editable={!failed && !sending}
+            editable={!sending}
             multiline
             accessibilityLabel={failed ? '손님에게 한 말 원문' : '거울이 돌려준 말'}
             style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.62 }, Platform.OS === 'web' && inputHeight ? { height: inputHeight } : null]}
           />
         </Mirror>
         <Text style={styles.hint}>
-          {failed ? '이번에는 새 문장을 만들지 못해 원래 했던 말을 비춰요' : '거울 속 문장을 눌러 고칠 수 있어요'}
+          {failed ? '이번에는 새 문장을 만들지 못해 원래 했던 말을 비춰요. 눌러서 나에게 하는 말로 고칠 수 있어요' : '거울 속 문장을 눌러 고칠 수 있어요'}
         </Text>
       </View>
       <Text style={styles.question}>이 말을 나에게 어떻게 할까요?</Text>
@@ -131,11 +133,11 @@ export default function MirrorCompareScreen() {
       {changed ? (
         <>
           <Text style={styles.hint}>{"고친 문장은 '고쳐서 받기'로 기록돼요. 다른 선택을 하려면 원래 문장으로 되돌려 주세요."}</Text>
-          <SecondaryButton label="원래 문장으로 되돌리기" disabled={sending} onPress={() => edit(returned)} />
+          <SecondaryButton label="원래 문장으로 되돌리기" disabled={sending} onPress={() => edit(shown)} />
         </>
-      ) : !failed ? (
+      ) : (
         <Text style={styles.hint}>{"'고쳐서 받기'는 거울 속 문장을 고치면 고를 수 있어요"}</Text>
-      ) : null}
+      )}
       <Text style={styles.hint}>어떤 선택이든 똑같이 오늘 상담의 마무리로 기록돼요</Text>
     </Screen>
   );

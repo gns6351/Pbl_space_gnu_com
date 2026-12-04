@@ -1,6 +1,8 @@
 // 게임 세션 저장소
 //   - 모든 세션은 메모리에 둔다. 저장 동의(consent.store)한 세션만 data/game/sessions/<id>.json에 쓴다(FR-01, NFR-04).
-//   - 미동의 세션은 끝나면(done·quit·help) 10분 뒤, 진행 중이면 마지막 사용 후 ttl이 지나면 메모리에서도 지운다.
+//   - 미동의 세션은 끝나면(done·quit·help) 그 응답을 만든 즉시 메모리에서도 지운다(FR-11 "미동의 세션의 원문이 서버에 남지 않는다").
+//     진행 중에 방치되면 마지막 사용 후 ttl이 지나면 지운다. 지운 판에 같은 요청을 다시 보내면 404(앱은 새 판을 안내).
+//     onEnded(fn): 지우기 직전의 세션을 받아 보는 훅. 테스트 도구(시뮬레이터·자동 테스트)만 쓴다.
 //     ttlMinutes는 숫자 또는 숫자를 돌려주는 함수(설정 파일 값을 정리할 때마다 읽는다).
 //   - 반환 문장 카드는 저장 동의 시에만 data/game/cards/<playerId>.json에 보관한다(FR-11).
 //   - 일반 로그(data/game/logs/calls-날짜.jsonl)에는 원문 없이 호출 메타데이터만 쓴다(NFR-04, NFR-08).
@@ -11,12 +13,13 @@ import path from 'node:path';
 const ID = /^[a-f0-9-]{36}$/;
 const PLAYER = /^[A-Za-z0-9_-]{6,64}$/;
 
-export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes = 10 } = {}) {
+export function createGameStore(dataDir, { ttlMinutes = 120 } = {}) {
   const root = path.join(dataDir, 'game');
   const sessDir = path.join(root, 'sessions');
   const cardDir = path.join(root, 'cards');
   const logDir = path.join(root, 'logs');
   const mem = new Map();
+  let endedHook = null;
 
   const cardWrites = new Map();
   async function withCardWrite(playerId, change) {
@@ -39,7 +42,6 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
     if (!ID.test(String(id))) return null;
     if (mem.has(id)) {
       const s = mem.get(id);
-      if (s._expiresAt && Date.now() >= s._expiresAt) { mem.delete(id); return null; }
       s._touched = Date.now();
       return s;
     }
@@ -53,11 +55,10 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
   async function save(s) {
     s.updatedAt = new Date().toISOString();
     s._touched = Date.now();
-    if (!s.consent.store && ENDED.has(s.stage) && s._expiresAt === undefined) {
-      const delay = endedGraceMinutes * 60_000;
-      s._expiresAt = Date.now() + delay;
-      const id = s.id;
-      setTimeout(() => mem.delete(id), delay).unref();
+    if (!s.consent.store && ENDED.has(s.stage)) {
+      try { endedHook?.(s); } catch { /* 테스트 훅 오류는 무시 */ }
+      mem.delete(s.id);
+      return;
     }
     mem.set(s.id, s);
     if (s.consent.store) {
@@ -148,19 +149,17 @@ export function createGameStore(dataDir, { ttlMinutes = 120, endedGraceMinutes =
     } catch { /* 로그를 못 써도 게임은 계속 */ }
   }
 
-  // 메모리 정리. 끝난 미동의 세션(done·quit·help)은 마지막 화면을 다시 받을 시간(endedGraceMinutes)만 두고 지운다(FR-01).
+  // 메모리 정리. 진행 중 방치한 미동의 세션은 ttl 뒤 지운다(끝난 미동의 세션은 save에서 바로 지움).
   // 동의 세션은 파일에 있으니 오래 안 쓰면 메모리에서만 비운다.
   const ENDED = new Set(['done', 'quit', 'help']);
   function sweep(now = Date.now()) {
     const ttl = typeof ttlMinutes === 'function' ? ttlMinutes() : ttlMinutes;
     for (const [id, s] of mem) {
-      const idle = now - (s._touched || 0);
-      if (s._expiresAt !== undefined && now >= s._expiresAt) mem.delete(id);
-      else if (idle > ttl * 60_000) mem.delete(id);
+      if (now - (s._touched || 0) > ttl * 60_000) mem.delete(id);
     }
   }
   const timer = setInterval(sweep, 60_000);
   timer.unref?.();
 
-  return { get, save, remove, savedSessions, cards, addCard, removeCard, purgeExpired, log, sweep, logDir, memSize: () => mem.size, isPlayerId: (p) => typeof p === 'string' && PLAYER.test(p) };
+  return { onEnded: (fn) => { endedHook = fn; }, get, save, remove, savedSessions, cards, addCard, removeCard, purgeExpired, log, sweep, logDir, memSize: () => mem.size, isPlayerId: (p) => typeof p === 'string' && PLAYER.test(p) };
 }

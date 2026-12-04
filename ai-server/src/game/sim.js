@@ -51,6 +51,10 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
     return { status: res.status, body: json, ms: Date.now() - t0 };
   };
   const results = [];
+  // 동의하지 않은 판(시뮬레이터는 store: false)은 끝나는 즉시 서버에서 지워진다. 집계용으로 지우기 직전 상태를 받아 둔다
+  const endedRaw = new Map();
+  gameStore?.onEnded?.((s) => endedRaw.set(s.id, structuredClone(s)));
+  const rawOf = async (id) => (gameStore ? (await gameStore.get(id)) ?? endedRaw.get(id) ?? null : null);
   for (let i = 0; i < games; i += 1) {
     const persona = personas[i % personas.length];
     const topic = sim.topics[(i + Math.floor(i / personas.length)) % sim.topics.length];
@@ -100,15 +104,14 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
         v = r.body;
       }
       if (v.stage === 'judge') {
-        // 원문만 보여 준 판은 고칠 수 없으니 '수정' 성향이어도 받아들이기로 끝낸다 (FR-09)
-        const canEdit = persona.verdict === 'modify' && v.mirror.returned;
+        // '수정' 성향은 거울에 보인 문장(원문만 보였으면 원문)을 고친다 (FR-09)
         // 돌아온 말이 300자에 가까워도 실제로 고친 문장이 되도록 꼬리표 자리를 먼저 비운다
-        const edited = canEdit ? simEdit(v.mirror.returned) : null;
-        const verdict = persona.verdict === 'modify' && !canEdit ? 'accept' : persona.verdict;
+        const edited = persona.verdict === 'modify' ? simEdit(v.mirror.returned ?? v.mirror.original) : null;
+        const verdict = persona.verdict;
         r = await post(`/api/game/sessions/${id}/decision`, { verdict, edited });
         v = r.body;
       }
-      const raw = gameStore ? await gameStore.get(id) : null;
+      const raw = await rawOf(id);
       // 맥락 유지(FR-04): 끝난 대화를 다시 읽어 손님이 앞의 말·플레이어의 정정과 어긋났는지 판정
       const tr = v.transcript || [];
       if (tr.length >= 2) {

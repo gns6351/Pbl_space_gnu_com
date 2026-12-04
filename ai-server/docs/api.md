@@ -36,7 +36,7 @@ Android 앱(React Native·Expo)이 부르는 서버 API입니다. 서버 실행 
 | `POST /sessions/:id/turn` | `{ requestId, turn, choiceId }` 또는 `{ requestId, turn, text }` | 플레이어 발화. `turn`은 화면에 보이는 지금 턴 번호(`view.turn.n`)이고, 지난 턴 번호면 409 `STALE_TURN`으로 거절(늦게 온 중복 입력 방지). `turn.input`이 `text`이면 직접 입력만 받음 |
 | `POST /sessions/:id/end` | `{ requestId }` | 플레이어가 마무리(언제든). 하이라이트가 있으면 `mirror`, 없으면 `done` |
 | `POST /sessions/:id/mirror` | `{ requestId, highlightId }` | 고른 하이라이트를 자기 지향 문장으로 변환·점검 |
-| `POST /sessions/:id/decision` | `{ requestId, verdict, edited? }` | `verdict`: `accept`·`modify`·`hold`·`reject`. `edited`: 플레이어가 직접 고친 문장(선택). `modify`는 돌아온 문장과 다른 `edited`가 있어야 하고(없으면 422 `reason: modify_needs_edit`), 다른 판단에 고친 문장을 붙이면 422 `reason: edited_needs_modify`. 원문만 보여 준 판은 `edited`를 받지 않음 |
+| `POST /sessions/:id/decision` | `{ requestId, verdict, edited? }` | `verdict`: `accept`·`modify`·`hold`·`reject`. `edited`: 플레이어가 직접 고친 문장(선택). `modify`는 거울에 보인 문장(돌아온 문장, 원문만 보여 준 판은 원문)과 다른 `edited`가 있어야 하고(없으면 422 `reason: modify_needs_edit`), 다른 판단에 고친 문장을 붙이면 422 `reason: edited_needs_modify`. 원문만 보여 준 판도 직접 고쳐 `modify`할 수 있고, 이때 `aiDraft`는 `null`, `edited`·`final`은 고친 문장 |
 | `POST /sessions/:id/quit` | `{ requestId }` | 그만하기. 도움 안내(`help`) 상태에서는 안내를 그대로 둠 |
 | `GET /sessions/:id` | — | 현재 상태 다시 받기(앱 재시작 등) |
 | `DELETE /sessions/:id` | — | 세션과 그 카드를 모두 삭제(FR-11) |
@@ -93,5 +93,5 @@ Android 앱(React Native·Expo)이 부르는 서버 API입니다. 서버 실행 
 
 - **위험 감지**: 걱정, 매 턴 발화, 비교·판단의 수정 문장에서 위험이 감지되면 `stage`가 `help`로 바뀝니다. 응답의 `help` 문구를 보여 주고 상담 화면으로 돌아가는 길을 두지 않습니다.
 - **보관 기간**: 저장 동의한 세션과 카드는 `consent.retention_days`(지금 30일, 임시값)가 지나면 서버가 지웁니다.
-- **미동의 세션**: 디스크에 쓰지 않고, 끝난 뒤(마무리·그만하기·도움 안내) 10분이 지나면 메모리에서도 지웁니다. 그 뒤 `GET`은 404입니다.
-- **거울 장면 시간**: 변환·점검 호출 1회 제한은 5초, 최대 4회라 20초 안에 끝납니다(NFR-01).
+- **미동의 세션**: 디스크에 쓰지 않고, 끝나는 요청(마무리·그만하기·도움 안내)의 응답을 만든 즉시 메모리에서도 지웁니다(FR-11). 그 뒤 같은 판에 보내는 요청(같은 `requestId`의 재전송 포함)은 404입니다. 앱은 그만하기·삭제의 404를 완료로 처리하고, 다른 요청의 404는 새 판 시작을 안내합니다.
+- **거울 장면 시간**: 변환·점검 호출 1회 제한은 5초, 최대 4회라 20초 안에 끝납니다(NFR-01). 점검 호출이 시간 초과·통신 오류로 끝나면 점검 실패로 보고 다시 변환하며, 또 실패하면 원문만 보여 줍니다. 변환 호출 자체가 실패하면 503 `AI_RETRY`입니다.

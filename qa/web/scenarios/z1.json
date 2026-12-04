@@ -81,7 +81,7 @@
   "shot": false
  },
  {
-  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['version']=4;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
+  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['version']=5;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
   "shot": false
  },
  {
@@ -94,7 +94,7 @@
   "max": 120
  },
  {
-  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['version']=3;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
+  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['version']=4;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
   "shot": false
  },
  {

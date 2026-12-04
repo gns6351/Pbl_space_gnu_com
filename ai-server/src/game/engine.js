@@ -96,6 +96,7 @@ export function createGameAi({ llm, settings, log }) {
   }
 
   // 거울 장면: 변환 → 형식·의미 점검 → 실패하면 1회 재변환 → 또 실패하면 원문만 (FR-08, NFR-03)
+  //   점검 호출이 시간 초과·통신 오류로 끝나도 점검 실패로 본다. 변환 호출의 통신 오류는 만든 문장이 없으니 재시도 안내(FR-12)
   async function mirror(session, { prompts, safety, capMirror, checkRules }, highlight) {
     const ask = asker(session, capMirror, settings.gameMirrorTimeoutMs); // 최대 4회 호출이 20초 안에 끝나도록(NFR-01)
     const advice = highlight.text;
@@ -117,10 +118,10 @@ export function createGameAi({ llm, settings, log }) {
       if (!format.pass || banned.length) { check.result = 'format_fail'; continue; }
       const m = await ask('g_check', prompts.check, { advice, self: t.self }, { attempt, judge: judgeCheck, mockInput: `${advice}\n${t.self}` });
       if (m.error) {
+        // 점검하지 못한 문장은 통과한 것이 아니다. 시간 초과·통신 오류도 점검 실패로 보고 재변환 → 원문만 (FR-08, NFR-03)
         check.result = 'check_error';
         check.error = m.error;
         if (m.error === 'CALL_CAP') break;
-        if (!isOutputError(m.error)) return { error: m.error, checks };
         continue;
       }
       check.meaning = { reversal: m.reversal, addition: m.addition, forcing: m.forcing };

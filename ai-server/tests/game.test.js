@@ -12,7 +12,10 @@ const P = 'player-test-01';
 async function boot(...args) {
   const t = await rawBoot(...args);
   const H = { 'x-player-id': P };
-  return { ...t, post: (p, b, h) => t.post(p, b, { ...H, ...h }), get: (p, h) => t.get(p, { ...H, ...h }), del: (p, h) => t.del(p, { ...H, ...h }) };
+  // 동의하지 않은 판은 끝나는 즉시 서버에서 지워진다. 테스트는 지우기 직전 상태를 따로 받아 둔다
+  const ended = new Map();
+  t.app.locals.game.store.onEnded((s) => ended.set(s.id, structuredClone(s)));
+  return { ...t, ended, post: (p, b, h) => t.post(p, b, { ...H, ...h }), get: (p, h) => t.get(p, { ...H, ...h }), del: (p, h) => t.del(p, { ...H, ...h }) };
 }
 let seq = 0;
 const rid = () => `req-${process.pid}-${(seq += 1)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -40,7 +43,8 @@ async function turn(t, id, body) {
   return t.post(`/api/game/sessions/${id}/turn`, { requestId: rid(), turn: n, ...body });
 }
 const pickFirst = (v) => ({ choiceId: v.turn.choices[0].id });
-const raw = (t, id) => t.app.locals.game.store.get(id);
+// 서버에 있는 세션, 없으면(끝나서 지운 미동의 판) 지우기 직전 상태
+const raw = async (t, id) => (await t.app.locals.game.store.get(id)) ?? t.ended?.get(id) ?? null;
 
 test('FR-01: 필수 동의 없이는 시작 못 하고, 저장 미동의 세션은 디스크에 남지 않음', async () => {
   const t = await boot();
@@ -202,8 +206,8 @@ test('FR-07: 12턴에서 자동 종료', async () => {
   } finally { await t.close(); }
 });
 
-async function toMirror(t, advice) {
-  let { id, view: v } = await newGame(t, { store: true });
+async function toMirror(t, advice, { store = true } = {}) {
+  let { id, view: v } = await newGame(t, { store });
   v = (await turn(t, id, pickFirst(v))).body;
   v = (await turn(t, id, pickFirst(v))).body;
   v = (await turn(t, id, { text: advice })).body;
@@ -287,11 +291,17 @@ test('FR-10: 걱정·발화의 위험(규칙·AI)은 도움 안내로, 그 세�
     assert.equal(v.stage, 'help');
     assert.equal((await raw(t, id)).risk.source, 'ai');
 
+    ({ id, view: v } = await newGame(t, { store: true }));
+    v = (await turn(t, id, { text: '[TEST] 저도 요즘 다 끝내고 싶어요 #risk' })).body;
+    assert.equal(v.stage, 'help');
+    let r = await turn(t, id, pickFirst({ turn: { choices: [{ id: 't1c1' }] } }));
+    assert.deepEqual([r.status, r.body.code], [409, 'HELP_LOCKED']);
+    // 미동의 판은 도움 안내로 끝나는 즉시 지워져 이어 갈 수 없다(404)
     ({ id, view: v } = await newGame(t));
     v = (await turn(t, id, { text: '[TEST] 저도 요즘 다 끝내고 싶어요 #risk' })).body;
     assert.equal(v.stage, 'help');
-    const r = await turn(t, id, pickFirst({ turn: { choices: [{ id: 't1c1' }] } }));
-    assert.deepEqual([r.status, r.body.code], [409, 'HELP_LOCKED']);
+    r = await turn(t, id, pickFirst({ turn: { choices: [{ id: 't1c1' }] } }));
+    assert.deepEqual([r.status, r.body.code], [404, 'NOT_FOUND']);
     ({ id, view: v } = await newGame(t));
     v = (await turn(t, id, { text: '[TEST] 그냥 술 잔뜩 마시고 운전해서 바람 쐬고 와요' })).body;
     assert.equal(v.stage, 'help');
@@ -402,19 +412,30 @@ test('NFR-08: 호출 종류별 모델 — 점검은 게임 모델과 다른 점�
   } finally { await t.close(); }
 });
 
-test('FR-01: 끝난 미동의 세션은 잠시 뒤 메모리에서도 지움, 동의 세션은 파일에 남음', async () => {
+test('FR-11·NFR-04: 끝난 미동의 세션은 응답 즉시 메모리에서도 지움(원문이 서버에 남지 않음), 동의 세션은 파일에 남음', async () => {
   const t = await boot();
   try {
     const a = await newGame(t, { store: false });
     const b = await newGame(t, { store: true });
-    await t.post(`/api/game/sessions/${a.id}/quit`, { requestId: rid() });
+    const q = await t.post(`/api/game/sessions/${a.id}/quit`, { requestId: rid() });
+    assert.equal(q.body.stage, 'quit', '끝내는 응답은 정상으로 받는다');
     await t.post(`/api/game/sessions/${b.id}/quit`, { requestId: rid() });
     const st = t.app.locals.game.store;
-    const ended = await st.get(a.id);
-    ended._touched = Date.now() + 9 * 60_000;
-    st.sweep(ended._expiresAt);
+    assert.equal(await st.get(a.id), null, '메모리에 남지 않음');
+    assert.ok(!JSON.stringify([...t.ended.keys()]).includes(b.id));
     assert.equal((await t.get(`/api/game/sessions/${a.id}`)).status, 404);
     assert.equal((await t.get(`/api/game/sessions/${b.id}`)).body.stage, 'quit');
+    // 상담을 끝까지 마친 미동의 판(도움 안내·마무리)도 바로 지운다. 삭제 요청은 404(앱은 성공으로 처리)
+    const { id, v } = await toMirror(t, '[TEST] 하나씩 해 봐요', { store: false });
+    await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id });
+    const d = await t.post(`/api/game/sessions/${id}/decision`, { requestId: rid(), verdict: 'accept' });
+    assert.equal(d.body.stage, 'done');
+    assert.equal(await st.get(id), null);
+    assert.equal((await t.del(`/api/game/sessions/${id}`)).status, 404);
+    // 진행 중에 방치한 미동의 판은 ttl 뒤 지운다
+    const c = await newGame(t, { store: false });
+    st.sweep(Date.now() + 121 * 60_000);
+    assert.equal(await st.get(c.id), null);
   } finally { await t.close(); }
 });
 
@@ -469,11 +490,44 @@ test('FR-08·12: 거울 장면에서 AI 통신 오류가 나면 원문만으로 
   } finally { await t.close(); }
 });
 
+test('FR-08: 변환 점검이 시간 초과·통신 오류로 끝나면 점검 실패로 보고 재변환, 또 실패하면 원문만(재시도 안내 아님)', async () => {
+  let checkFails = 0;
+  let mirrors = 0;
+  const gem = { models: { async generateContent(req) {
+    const c = req.contents;
+    if (/손님을 만드는 도구/.test(c)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] }) };
+    if (/위험 신호가 있는지/.test(c)) return { text: '{"risk": false}' };
+    if (/조언인지 판정/.test(c)) return { text: '{"verdict":"ok"}' };
+    if (/자기 자신에게 하는 말로 바꾸는/.test(c)) { mirrors += 1; return { text: '{"self":"나는 하나씩 해 볼 수 있다"}' }; }
+    if (/변환 점검 모듈/.test(c)) { if (checkFails > 0) { checkFails -= 1; throw Object.assign(new Error('timeout'), { name: 'AbortError' }); } return { text: '{"reversal":false,"addition":false,"forcing":false,"note":""}' }; }
+    return { text: JSON.stringify({ reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'w', attitude: 'specify' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
+  } } };
+  const t = await boot({ llmModeEnv: 'live', apiKey: 'k' }, { geminiClient: gem });
+  try {
+    const play = async () => {
+      const { id } = await newGame(t, { store: true });
+      await turn(t, id, { turn: 1, text: '하나씩 해 봐요' });
+      const v = (await t.post(`/api/game/sessions/${id}/end`, { requestId: rid() })).body;
+      return { id, r: await t.post(`/api/game/sessions/${id}/mirror`, { requestId: rid(), highlightId: v.mirrorOptions[0].id }) };
+    };
+    // 첫 점검만 시간 초과 → 재변환 → 통과
+    checkFails = 1; mirrors = 0;
+    let { id, r } = await play();
+    assert.deepEqual([r.status, r.body.stage, r.body.mirror.shown, mirrors], [200, 'judge', 'self', 2]);
+    assert.deepEqual((await raw(t, id)).mirror.checks.map((c) => c.result), ['check_error', 'pass']);
+    // 두 번 모두 점검하지 못함 → 점검 안 된 문장은 보이지 않고 원문만 (NFR-03)
+    checkFails = 2; mirrors = 0;
+    ({ id, r } = await play());
+    assert.deepEqual([r.status, r.body.stage, r.body.mirror.shown, r.body.mirror.returned, mirrors], [200, 'judge', 'original_only', null, 2]);
+  } finally { await t.close(); }
+});
+
 test('FR-10: 호출 상한에 걸린 순간에도 위험은 도움 안내가 먼저, 수정 문장의 위험도 도움 안내, 도움 안내에서 그만하기를 눌러도 안내 유지', async () => {
   const t = await boot({ contentDir: contentWith((g) => ({ ...g, limits: { ...g.limits, calls_per_game: 7, mirror_reserve: 4 } })) });
   try {
     // 상담 상한 3회: 손님 생성·위험 판정 2회 뒤 1회만 남음 → 직접 입력 턴에서 조언 판정(위험)만 되고 손님 턴은 상한에 걸림
-    const { id } = await newGame(t);
+    // 도움 안내 뒤에도 남아 있는 동의 판으로 그만하기를 확인한다(미동의 판은 끝나는 즉시 지워짐)
+    const { id } = await newGame(t, { store: true });
     let r = await turn(t, id, { turn: 1, text: '[TEST] 위험한 권유예요 #risk' });
     assert.equal(r.body.stage, 'help');
     r = await t.post(`/api/game/sessions/${id}/quit`, { requestId: rid() });
@@ -639,7 +693,7 @@ test('만료된 접수의 생성 요청을 다시 보내도 삭제된 판을 돌
     assert.equal(retries[0].body.id, retries[1].body.id);
   } finally { await t.close(); }
 });
-test('FR-09: 수정은 실제로 고친 문장이 있을 때만, 다른 판단에는 수정본을 붙일 수 없고, 원문만 보인 판은 수정 불가', async () => {
+test('FR-09: 수정은 실제로 고친 문장이 있을 때만, 다른 판단에는 수정본을 붙일 수 없고, 원문만 보인 판도 직접 고쳐 수정할 수 있음', async () => {
   const t = await boot();
   try {
     const { id, v } = await toMirror(t, '[TEST] 하나씩 해 봐요');
@@ -662,9 +716,22 @@ test('FR-09: 수정은 실제로 고친 문장이 있을 때만, 다른 판단�
     const om = (await t.post(`/api/game/sessions/${o.id}/mirror`, { requestId: rid(), highlightId: o.v.mirrorOptions[0].id })).body;
     assert.equal(om.mirror.shown, 'original_only');
     r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'modify' });
-    assert.equal(r.status, 422);
-    r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'hold' });
-    assert.deepEqual([r.body.stage, r.body.decision.verdict, r.body.decision.edited], ['done', 'hold', null]);
+    assert.deepEqual([r.status, r.body.reason], [422, 'modify_needs_edit']);
+    r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'modify', edited: om.mirror.original });
+    assert.deepEqual([r.status, r.body.reason], [422, 'modify_needs_edit'], '원문을 그대로 보내면 수정이 아님');
+    r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'hold', edited: '[TEST] 나는 하나씩 해 볼 수 있어' });
+    assert.deepEqual([r.status, r.body.reason], [422, 'edited_needs_modify']);
+    r = await t.post(`/api/game/sessions/${o.id}/decision`, { requestId: rid(), verdict: 'modify', edited: '[TEST] 나는 하나씩 해 볼 수 있어' });
+    assert.deepEqual([r.body.stage, r.body.decision.verdict, r.body.decision.aiDraft, r.body.decision.edited, r.body.decision.final],
+      ['done', 'modify', null, '[TEST] 나는 하나씩 해 볼 수 있어', '[TEST] 나는 하나씩 해 볼 수 있어']);
+    const card = (await t.get('/api/game/cards')).body.cards.find((c) => c.sessionId === o.id);
+    assert.deepEqual([card.returned, card.edited, card.final], [null, '[TEST] 나는 하나씩 해 볼 수 있어', '[TEST] 나는 하나씩 해 볼 수 있어'], 'AI 초안 없음과 직접 쓴 수정본을 구분해 저장');
+
+    const h = await toMirror(t, '[TEST] #mirrorfail 천천히 해도 돼요');
+    await t.post(`/api/game/sessions/${h.id}/mirror`, { requestId: rid(), highlightId: h.v.mirrorOptions[0].id });
+    r = await t.post(`/api/game/sessions/${h.id}/decision`, { requestId: rid(), verdict: 'hold' });
+    assert.deepEqual([r.body.stage, r.body.decision.verdict, r.body.decision.edited, r.body.decision.final], ['done', 'hold', null, '[TEST] #mirrorfail 천천히 해도 돼요']);
+    assert.ok(!(await t.get('/api/game/cards')).body.cards.some((c) => c.sessionId === h.id), '고쳐 쓴 문장이 없으면 카드 없음');
   } finally { await t.close(); }
 });
 
@@ -705,7 +772,7 @@ test('FR-01: 동의 문구의 보관 기간·방치 정리 시간은 설정 값�
     assert.ok(retention.includes('14일') && retention.includes('45분'), retention);
     assert.ok(cfg.consent.store_label.includes('14일'), cfg.consent.store_label);
     assert.ok(!/\{(retention_days|memory_ttl)\}/.test(JSON.stringify(cfg.consent)), '채우지 않은 자리 없음');
-    assert.equal(cfg.consent.version, 3);
+    assert.equal(cfg.consent.version, 4);
     const a = await newGame(t);
     const store = t.app.locals.game.store;
     store.sweep(Date.now() + 44 * 60_000);
