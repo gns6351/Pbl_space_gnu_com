@@ -60,7 +60,7 @@ ai-server/
 │   ├── game.json          동의 문구, 예시 걱정, 턴 규칙, 호출 상한, 도움 안내
 │   ├── guests/            예시 손님 (AI 실패 시 대체)
 │   ├── safety/            위험·비난 규칙
-│   ├── prompts/<종류>/    프롬프트(v1.md)와 출력 형식(schema.json)
+│   ├── prompts/<종류>/    프롬프트(v1.md, v2.md …)와 출력 형식(schema.json)
 │   └── test-data/         테스트용 가상 데이터: 위험 발화 사례, 가상 플레이어 성향
 ├── scripts/game-cli.js    npm run sim / risk / report
 ├── tests/                 자동 테스트 (fixtures/content = 테스트 전용 콘텐츠 사본)

@@ -7,7 +7,7 @@ import { makeJudgeGuest, makeJudgeTurn, judgeVerdict, judgeRisk, judgeMirror, ju
 const OUTPUT_ERRORS = new Set(['JSON_PARSE', 'SCHEMA', 'CHOICES', 'REPLY', 'RISK_FIELD', 'BANNED']);
 export const isOutputError = (e) => OUTPUT_ERRORS.has(e) || String(e).startsWith('FIELD_');
 
-const ATT_LABEL = { empathy: '공감', specify: '구체적으로 묻기', explore: '생각 살펴보기' };
+export const ATT_LABEL = { empathy: '공감', specify: '구체적 상황 묻기', explore: '생각 살펴보기' };
 
 export function createGameAi({ llm, settings, log }) {
   // 세션별 호출기: 상한을 넘으면 부르지 않고 CALL_CAP. 호출마다 세션 기록과 일반 로그에 메타데이터만 남긴다
@@ -158,7 +158,7 @@ function transcriptText(s) {
 export function instructionFor({ kind, suggestEnd, choiceCount }) {
   const parts = [];
   if (kind === 'advice') parts.push('손님이 플레이어에게 자기 고민에 대해 어떻게 생각하면 좋을지, 조언을 청하는 말로 대사를 끝낸다. 선택지는 만들지 않는다(choices는 빈 배열).');
-  else parts.push(`손님이 대화를 이어 간다. 선택지는 ${choiceCount}개 만든다(태도: ${Object.values(ATT_LABEL).join(', ')}을 섞는다).`);
+  else parts.push(`손님이 대화를 이어 간다. 선택지는 ${choiceCount}개를 ${Object.values(ATT_LABEL).join(' → ')} 순서로 하나씩 만든다.`);
   if (suggestEnd) parts.push('대사 끝에 손님이 오늘 이야기를 이쯤에서 마무리해도 좋겠다고 조심스럽게 제안한다.');
   return parts.join(' ');
 }

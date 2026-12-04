@@ -33,7 +33,7 @@ export function loadSettings(overrides = {}) {
     gameTimeoutMs: Number(env.GAME_TIMEOUT_MS || 9000),
     // 거울 장면(변환·점검, 최대 4회) 호출 1회 시간 제한(ms). 4회 × 5초 = 20초 (NFR-01)
     gameMirrorTimeoutMs: Number(env.GAME_MIRROR_TIMEOUT_MS || 5000),
-    gamePromptVersion: env.GAME_PROMPT_VERSION || 'v1',
+    gamePromptVersion: env.GAME_PROMPT_VERSION || 'v2',
     llmModeEnv: oneOf(env.LLM_MODE, ['live', 'mock'], ''),
     ...overrides,
   };

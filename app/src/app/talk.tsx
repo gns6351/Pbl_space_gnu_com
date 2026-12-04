@@ -3,7 +3,7 @@ import { ComponentRef, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { errorMessage, game, GameError, isSessionGone, newRequestId, View as GameView } from '@/api/game';
+import { ATTITUDE_LABEL, errorMessage, game, GameError, isSessionGone, newRequestId, View as GameView } from '@/api/game';
 import { Bubble } from '@/components/bubble';
 import { PrimaryButton } from '@/components/buttons';
 import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
@@ -225,6 +225,7 @@ export default function TalkScreen() {
                 {turn.choices.map((c) => (
                   <Pressable key={c.id} accessibilityRole="button" onPress={() => pick(c)} style={[styles.choice, CRAYON && plain]}>
                     {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={crayonLine} strokeWidth={1.8} radius={24} seed={c.text.length} grainOpacity={0.08} grainTone="light" /> : null}
+                    {c.attitude ? <Text style={styles.choiceTag}>{ATTITUDE_LABEL[c.attitude]}</Text> : null}
                     <Text style={styles.choiceText}>{c.text}</Text>
                   </Pressable>
                 ))}
@@ -255,6 +256,7 @@ const styles = StyleSheet.create({
   inputBox: { flex: 1, minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderWidth: 1.5, borderColor: '#CFE3F5', backgroundColor: 'rgba(234,244,255,0.06)' },
   input: { maxHeight: 100, padding: 0, color: C.text, fontSize: 15, lineHeight: 22 },
   send: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.glass, alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 16px rgba(170,215,255,0.45)' },
-  choice: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: C.borderStrong, justifyContent: 'center' },
+  choice: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, gap: 2, borderRadius: 24, borderWidth: 1, borderColor: C.borderStrong, justifyContent: 'center' },
+  choiceTag: { fontSize: 12, color: C.ice },
   choiceText: { fontSize: 14, color: C.text },
 });

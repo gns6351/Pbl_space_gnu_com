@@ -122,7 +122,7 @@ test('FR-04: 손님 턴 프롬프트에 손님 카드·전체 대화·플레이�
   const prompts = [];
   const gem = { models: { async generateContent(req) {
     prompts.push(req.contents);
-    if (/손님을 만드는 도구/.test(req.contents)) return { text: JSON.stringify({ name: '[TEST]손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '[TEST] 첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }] }) };
+    if (/손님을 만드는 도구/.test(req.contents)) return { text: JSON.stringify({ name: '[TEST]손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '[TEST] 첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] }) };
     if (/위험 신호가 있는지/.test(req.contents)) return { text: '{"risk": false}' };
     if (/조언인지 판정/.test(req.contents)) return { text: '{"verdict":"ok"}' };
     await new Promise((r) => setTimeout(r, 80));
@@ -303,11 +303,11 @@ test('FR-10: 걱정·발화의 위험(규칙·AI)은 도움 안내로, 그 세�
 test('FR-12·NFR-02: 같은 requestId는 저장된 결과(손님 대사 1회 생성), 동시 재전송도 1회, AI 오류는 상태를 바꾸지 않고 재시도 안내', async () => {
   let fail = 0;
   const gem = { models: { async generateContent(req) {
-    if (/손님을 만드는 도구/.test(req.contents)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }] }) };
+    if (/손님을 만드는 도구/.test(req.contents)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] }) };
     if (/위험 신호가 있는지/.test(req.contents)) return { text: '{"risk": false}' };
     if (fail > 0) { fail -= 1; throw Object.assign(new Error('boom'), { status: 503 }); }
     await new Promise((r) => setTimeout(r, 40));
-    return { text: JSON.stringify({ reply: `대답 ${Math.random()}`, choices: [{ text: 'x', attitude: 'empathy' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
+    return { text: JSON.stringify({ reply: `대답 ${Math.random()}`, choices: [{ text: 'x', attitude: 'empathy' }, { text: 'w', attitude: 'specify' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
   } } };
   const t = await boot({ llmModeEnv: 'live', apiKey: 'k' }, { geminiClient: gem });
   try {
@@ -381,9 +381,9 @@ test('NFR-08: 호출 종류별 모델 — 점검은 게임 모델과 다른 점�
     const kind = /손님을 만드는 도구/.test(req.contents) ? 'guest' : /위험 신호가 있는지/.test(req.contents) ? 'risk' : /손님을 연기한다/.test(req.contents) ? 'turn' : /조언인지 판정/.test(req.contents) ? 'judge' : /자기 자신에게 하는 말로 바꾸는/.test(req.contents) ? 'mirror' : 'check';
     seen.push([kind, req.model]);
     const out = {
-      guest: { name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }] },
+      guest: { name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] },
       risk: { risk: false }, judge: { verdict: 'ok' }, mirror: { self: '나는 하나씩 해 볼 수 있다' }, check: { reversal: false, addition: false, forcing: false, note: '' },
-      turn: { reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false },
+      turn: { reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'w', attitude: 'specify' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false },
     }[kind];
     return { text: JSON.stringify(out), usageMetadata: { totalTokenCount: 42 } };
   } } };
@@ -449,12 +449,12 @@ test('FR-08·12: 거울 장면에서 AI 통신 오류가 나면 원문만으로 
   let failMirror = 1;
   const gem = { models: { async generateContent(req) {
     const c = req.contents;
-    if (/손님을 만드는 도구/.test(c)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }] }) };
+    if (/손님을 만드는 도구/.test(c)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] }) };
     if (/위험 신호가 있는지/.test(c)) return { text: '{"risk": false}' };
     if (/조언인지 판정/.test(c)) return { text: '{"verdict":"ok"}' };
     if (/자기 자신에게 하는 말로 바꾸는/.test(c)) { if (failMirror > 0) { failMirror -= 1; throw Object.assign(new Error('boom'), { status: 503 }); } return { text: '{"self":"나는 하나씩 해 볼 수 있다"}' }; }
     if (/변환 점검 모듈/.test(c)) return { text: '{"reversal":false,"addition":false,"forcing":false,"note":""}' };
-    return { text: JSON.stringify({ reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
+    return { text: JSON.stringify({ reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'w', attitude: 'specify' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
   } } };
   const t = await boot({ llmModeEnv: 'live', apiKey: 'k' }, { geminiClient: gem });
   try {
@@ -674,9 +674,9 @@ test('NFR-08: 모델이 추론 옵션을 거부해 다시 보낸 요청도 판�
     requests += 1;
     if (req.config.thinkingConfig) throw Object.assign(new Error('thinking level is not supported for this model'), { status: 400 });
     const c = req.contents;
-    if (/손님을 만드는 도구/.test(c)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }] }) };
+    if (/손님을 만드는 도구/.test(c)) return { text: JSON.stringify({ name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] }) };
     if (/위험 신호가 있는지/.test(c)) return { text: '{"risk": false}' };
-    return { text: JSON.stringify({ reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
+    return { text: JSON.stringify({ reply: '대답', choices: [{ text: 'x', attitude: 'empathy' }, { text: 'w', attitude: 'specify' }, { text: 'y', attitude: 'explore' }], facts: [], player_risk: false }) };
   } } };
   const t = await boot({ llmModeEnv: 'live', apiKey: 'k', thinking: 'low' }, { geminiClient: gem });
   const warn = console.warn;
@@ -723,4 +723,44 @@ test('FR-01·02: 앱에 넣어 둔 동의 문구·예시 걱정(서버를 못 �
     assert.deepEqual(app.consent, cfg.consent, 'app/src/data/game-config.json의 consent를 GET /config 값으로 맞춰 주세요');
     assert.deepEqual(app.examples, cfg.examples, 'app/src/data/game-config.json의 examples를 GET /config 값으로 맞춰 주세요');
   } finally { await t.close(); }
+});
+
+test('FR-04: 선택지는 공감 → 구체적 상황 묻기 → 생각 살펴보기 순서로 하나씩 3개다', async () => {
+  const { makeJudgeTurn, makeJudgeGuest } = await import('../src/game/judges.js');
+  const safety = { banned: () => [] };
+  const turn = (choices) => makeJudgeTurn(safety, 3)(JSON.stringify({ reply: '대답', choices, facts: [], player_risk: false }));
+  const c = (text, attitude) => ({ text, attitude });
+  // 순서가 섞여 와도 태도 순서로 맞춘다
+  const ok = turn([c('셋', 'explore'), c('하나', 'empathy'), c('둘', 'specify')]);
+  assert.equal(ok.valid, true);
+  assert.deepEqual(ok.choices.map((x) => x.attitude), ['empathy', 'specify', 'explore']);
+  assert.deepEqual(ok.choices.map((x) => x.text), ['하나', '둘', '셋']);
+  // 2개, 4개, 태도 중복·누락은 형식 오류(다시 생성)
+  for (const bad of [
+    [c('하나', 'empathy'), c('둘', 'specify')],
+    [c('하나', 'empathy'), c('둘', 'specify'), c('셋', 'explore'), c('넷', 'explore')],
+    [c('하나', 'empathy'), c('둘', 'empathy'), c('셋', 'explore')],
+    [c('하나', 'empathy'), c('둘', 'specify'), c('셋', null)],
+  ]) assert.equal(turn(bad).error, 'CHOICES');
+  // 손님 카드의 첫 선택지도 같은 규칙
+  const card = { name: '손님', age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사' };
+  assert.equal(makeJudgeGuest(safety)(JSON.stringify({ ...card, choices: [c('a', 'empathy'), c('b', 'specify')] })).error, 'CHOICES');
+  const g = makeJudgeGuest(safety)(JSON.stringify({ ...card, choices: [c('b', 'specify'), c('c', 'explore'), c('a', 'empathy')] }));
+  assert.deepEqual(g.choices.map((x) => x.attitude), ['empathy', 'specify', 'explore']);
+
+  // 앱에 보내는 화면 상태에도 태도가 순서대로 들어간다
+  const t = await boot();
+  try {
+    const { view } = await newGame(t);
+    assert.deepEqual(view.turn.choices.map((x) => x.attitude), ['empathy', 'specify', 'explore']);
+  } finally { await t.close(); }
+});
+
+test('프롬프트 버전: 요청한 버전 파일이 없는 종류는 그 아래 최근 버전을 쓴다', async () => {
+  const { loadGamePrompts } = await import('../src/game/content.js');
+  const p = loadGamePrompts(FIXTURE, 'v2');
+  assert.equal(p.turn.version, 'v2');
+  assert.equal(p.guest.version, 'v2');
+  assert.equal(p.judge.version, 'v1');
+  assert.equal(loadGamePrompts(FIXTURE, 'v1').turn.version, 'v1');
 });

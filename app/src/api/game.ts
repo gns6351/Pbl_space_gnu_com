@@ -118,12 +118,16 @@ export type Stage = 'worry' | 'guest' | 'counsel' | 'mirror' | 'judge' | 'done' 
 
 export type GameGuest = { name: string; age: string; role: string; background: string; situation: string; source: 'ai' | 'example' };
 
+/** 선택지 태도. 서버가 공감 → 구체적 상황 묻기 → 생각 살펴보기 순서로 보낸다 */
+export type Attitude = 'empathy' | 'specify' | 'explore';
+export const ATTITUDE_LABEL: Record<Attitude, string> = { empathy: '공감', specify: '구체적 상황 묻기', explore: '생각 살펴보기' };
+
 export type GameTurn = {
     n: number; // 지금 턴 번호. 보낼 때 그대로 돌려준다
     max: number;
     kind: 'normal' | 'advice'; // advice = 조언 요청 턴 (직접 써야 함)
     guest: string; // 손님 대사
-    choices: { id: string; text: string }[];
+    choices: { id: string; text: string; attitude?: Attitude | null }[];
     input: 'choice_or_text' | 'text';
     suggestEnd: boolean; // 손님이 마무리를 제안한 대사
 };

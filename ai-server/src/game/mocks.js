@@ -10,7 +10,7 @@ const fail = (t) => {
   if (t.has('#slow')) throw Object.assign(new Error('mock timeout'), { name: 'AbortError' });
 };
 const ATT = ['empathy', 'specify', 'explore'];
-const choiceSet = (n, turn) => Array.from({ length: n }, (_, i) => ({ text: `(모의) ${turn}턴 ${['공감', '구체화', '탐색'][i]} 선택지`, attitude: ATT[i] }));
+const choiceSet = (n, turn) => Array.from({ length: n }, (_, i) => ({ text: `(모의) ${turn}턴 ${['공감', '구체적 상황 묻기', '생각 살펴보기'][i]} 선택지`, attitude: ATT[i] }));
 
 export const GAME_MOCKS = {
   g_guest({ worry, attempt, previous }) {
