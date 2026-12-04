@@ -1,0 +1,72 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "(선택) 돌려받은 문장 카드를 이 폰에 저장할게요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "#guestbad 시험 결과가 걱정돼요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "예시 손님 대체",
+  "wait": 3000,
+  "max": 500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "직접 쓰기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "천천히 생각해 볼게요",
+  "shot": false
+ },
+ {
+  "pw": "await page.route('**/api/game/**/turn', async r => { await new Promise(x=>setTimeout(x,4000)); await r.continue(); }); await page.getByRole('button',{name:'보내기'}).click(); await page.waitForTimeout(1000); const ta=page.locator('textarea').locator('visible=true'); const n=await ta.count(); const st= n? {readOnly: await ta.first().evaluate(e=>e.readOnly), pe: await ta.first().evaluate(e=>{let n=e;while(n){if(getComputedStyle(n).pointerEvents==='none')return 'none';n=n.parentElement}return 'auto'})} : {textarea:0}; await page.waitForTimeout(5000); await page.unroute('**/api/game/**/turn'); return st",
+  "label": "기다리는 동안 입력 잠금",
+  "wait": 500,
+  "max": 600
+ },
+ {
+  "fill": "textarea",
+  "value": "#slow 천천히 말해 줘",
+  "shot": false
+ },
+ {
+  "label": "시간 초과 후",
+  "wait": 12000,
+  "max": 600,
+  "role": "button",
+  "name": "보내기"
+ },
+ {
+  "click": "다시 보내기",
+  "label": "다시 보내기 후",
+  "wait": 12000,
+  "max": 600
+ }
+]

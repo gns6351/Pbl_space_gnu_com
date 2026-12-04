@@ -1,0 +1,340 @@
+[
+ {
+  "label": "첫 실행",
+  "wait": 800,
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'캐릭터 3'}).click(); return 'ok'",
+  "shot": false
+ },
+ {
+  "click": "이 모습으로 시작하기",
+  "label": "홈",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "동의",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByText('동의하고 시작하기').locator('visible=true').evaluate(e=>{const b=e.closest('[role=button]');return b&&b.getAttribute('aria-disabled')})",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "(선택) 돌려받은 문장 카드를 이 폰에 저장할게요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "label": "걱정",
+  "shot": false
+ },
+ {
+  "click": "(선택) 이번 대화와 반환 카드를 서버에 30일 보관할게요",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "손님",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "다른 손님 맞이하기 (1회)",
+  "label": "다시 맞이 후",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "상담 1턴",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "직접 쓰기",
+  "exact": true,
+  "label": "직접 쓰기 모드",
+  "max": 400,
+  "shot": false
+ },
+ {
+  "click": "선택지에서 고르기",
+  "label": "선택지로 복귀",
+  "max": 600,
+  "shot": false
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 구체적 상황 묻기 선택지",
+  "label": "3턴(조언 요청)",
+  "wait": 2000,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 전에 친구 앞에서 한 번 연습해 보면 어때?",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "4턴",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "4턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "5턴 공감 선택지",
+  "label": "6턴(조언 요청)",
+  "wait": 2000,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "완벽하지 않아도 괜찮으니까 할 수 있는 만큼만 준비해 봐",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "7턴(마무리 제안?)",
+  "wait": 2500,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "label": "배웅",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "거울 앞에 서기",
+  "label": "거울 고르기",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByText('거울에 비춰 보기').locator('visible=true').evaluate(e=>{const b=e.closest('[role=button]');return b&&b.getAttribute('aria-disabled')})",
+  "shot": false
+ },
+ {
+  "click": "완벽하지 않아도 괜찮으니까",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "label": "비교",
+  "wait": 5000,
+  "shot": false
+ },
+ {
+  "pw": "const t=page.locator('[aria-label=\"거울이 돌려준 말\"]').locator('visible=true'); const v=await t.inputValue(); await t.fill(v+' 천천히.'); return v",
+  "shot": false
+ },
+ {
+  "click": "고쳐서 받기",
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "label": "마무리",
+  "wait": 3000,
+  "shot": false
+ },
+ {
+  "click": "카드 보관함 보기",
+  "label": "보관함",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "label": "닫기→마무리",
+  "shot": false
+ },
+ {
+  "click": "그만하기",
+  "exact": true,
+  "label": "마무리에서 그만하기",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "동의",
+  "shot": false
+ },
+ {
+  "click": "(선택) 이번 대화와 반환 카드를 서버에 30일 보관할게요",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "손님",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "상담 1턴",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "직접 쓰기",
+  "exact": true,
+  "label": "직접 쓰기 모드",
+  "max": 400,
+  "shot": false
+ },
+ {
+  "click": "선택지에서 고르기",
+  "label": "선택지로 복귀",
+  "max": 600,
+  "shot": false
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 구체적 상황 묻기 선택지",
+  "label": "3턴(조언 요청)",
+  "wait": 2000,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 전에 친구 앞에서 한 번 연습해 보면 어때?",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "4턴",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "4턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "5턴 공감 선택지",
+  "label": "6턴(조언 요청)",
+  "wait": 2000,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "완벽하지 않아도 괜찮으니까 할 수 있는 만큼만 준비해 봐",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click(); return 1",
+  "label": "7턴(마무리 제안?)",
+  "wait": 2500,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "label": "배웅",
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "거울 앞에 서기",
+  "label": "거울 고르기",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByText('거울에 비춰 보기').locator('visible=true').evaluate(e=>{const b=e.closest('[role=button]');return b&&b.getAttribute('aria-disabled')})",
+  "shot": false
+ },
+ {
+  "click": "완벽하지 않아도 괜찮으니까",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "label": "비교",
+  "wait": 5000,
+  "shot": false
+ },
+ {
+  "pw": "const t=page.locator('[aria-label=\"거울이 돌려준 말\"]').locator('visible=true'); const v=await t.inputValue(); await t.fill(v+' 천천히.'); return v",
+  "shot": false
+ },
+ {
+  "click": "고쳐서 받기",
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "label": "마무리",
+  "wait": 3000,
+  "shot": false
+ },
+ {
+  "click": "처음으로",
+  "shot": false,
+  "wait": 1500
+ },
+ {
+  "click": "카드 보관함",
+  "label": "보관함 2장",
+  "max": 800
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'이 카드 삭제'}).locator('visible=true').first().click(); return 1",
+  "label": "한 장 삭제",
+  "wait": 1000,
+  "max": 800
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "click": "설정",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "dialog": "accept",
+  "click": "보관한 카드 모두 삭제",
+  "label": "모두 삭제 후",
+  "wait": 1000,
+  "max": 1600
+ }
+]

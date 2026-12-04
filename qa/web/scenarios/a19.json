@@ -1,0 +1,133 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "(선택) 돌려받은 문장 카드를",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(선택) 이번 대화와 반환 카드를",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "팀플에서 내가 일을 다 하는 것 같아서 서운해요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "fill": "textarea",
+  "value": "서운한 마음을 팀원들에게 솔직하게 말해 보는 건 어때?",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "마무리",
+  "exact": true,
+  "label": "header finish",
+  "wait": 2500,
+  "max": 600,
+  "shot": false,
+  "dialog": "accept"
+ },
+ {
+  "click": "거울 앞에 서기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "서운한 마음을",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "shot": false,
+  "wait": 5000
+ },
+ {
+  "click": "받아들이기",
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "label": "closing stored",
+  "wait": 3000,
+  "max": 800,
+  "shot": false
+ },
+ {
+  "click": "처음으로",
+  "shot": false,
+  "wait": 1500
+ },
+ {
+  "click": "카드 보관함",
+  "label": "archive",
+  "wait": 2000,
+  "max": 800,
+  "shot": false
+ },
+ {
+  "goto": "/settings",
+  "label": "settings",
+  "wait": 2500,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "click": "이 기기로 저장한 상담 조회",
+  "label": "server list",
+  "wait": 2500,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "click": "상담 삭제",
+  "label": "click delete (web)",
+  "wait": 3000,
+  "max": 200
+ },
+ {
+  "eval": "[...document.querySelectorAll('*')].some(e=>e.children.length===0&&e.offsetParent&&/상담 삭제$/.test(e.innerText||''))",
+  "shot": false
+ }
+]

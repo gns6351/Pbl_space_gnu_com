@@ -1,0 +1,11 @@
+{
+  "name": "mirror-counsel-web-qa",
+  "private": true,
+  "description": "웹 화면 점검 시나리오 (Playwright)",
+  "scripts": {
+    "test": "bash run-all.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

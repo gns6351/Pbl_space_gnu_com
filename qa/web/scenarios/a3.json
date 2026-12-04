@@ -1,0 +1,28 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByText('동의하고 시작하기',{exact:true}).evaluate(e=>{let n=e;while(n){if(n.getAttribute&&n.getAttribute('aria-disabled')!==null)return n.getAttribute('aria-disabled');n=n.parentElement}return null})",
+  "label": "동의 전 시작 버튼 비활성",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "label": "worry",
+  "max": 2500
+ },
+ {
+  "eval": "Array.from(document.querySelectorAll('textarea,input')).map(e=>({tag:e.tagName,ph:e.placeholder,max:e.maxLength}))",
+  "shot": false
+ }
+]

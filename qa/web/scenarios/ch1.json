@@ -1,0 +1,11 @@
+[
+ {"click":"이 모습으로 시작하기","shot":false},
+ {"click":"상담 시작하기","shot":false},
+ {"click":"(필수) 위 내용에 동의해요","shot":false},
+ {"click":"동의하고 시작하기","shot":false},
+ {"fill":"textarea","value":"다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요","shot":false},
+ {"click":"손님 맞이하기","shot":false,"wait":2500},
+ {"click":"상담 시작하기","label":"1턴 선택지","wait":3000,"max":800},
+ {"pw":"return await page.getByRole('button').allInnerTexts()","shot":false},
+ {"click":"생각 살펴보기 선택지","label":"2턴 선택지","wait":3000,"max":800}
+]
