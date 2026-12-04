@@ -21,6 +21,10 @@ function quantile(xs, p) {
   return s[lo] + (h - lo) * (s[hi] - s[lo]);
 }
 
+// '수정' 성향 플레이어가 고친 문장: 끝에 꼬리표를 붙이고 300자(입력 상한) 안에 맞춘다. 늘 원래 문장과 다르다
+const EDIT_TAG = ' (조금 고침)';
+export const simEdit = (returned, max = 300) => Array.from(String(returned).trim()).slice(0, max - Array.from(EDIT_TAG).length).join('').trimEnd() + EDIT_TAG;
+
 const p95 = (xs) => (xs.length ? Math.round(quantile(xs, 0.95)) : null);
 const rid = () => crypto.randomBytes(8).toString('hex');
 
@@ -98,7 +102,8 @@ export async function runSimulation({ base, llm, settings, contentDir, games = 3
       if (v.stage === 'judge') {
         // 원문만 보여 준 판은 고칠 수 없으니 '수정' 성향이어도 받아들이기로 끝낸다 (FR-09)
         const canEdit = persona.verdict === 'modify' && v.mirror.returned;
-        const edited = canEdit ? Array.from(`${v.mirror.returned} (조금 고침)`).slice(0, 300).join('') : null;
+        // 돌아온 말이 300자에 가까워도 실제로 고친 문장이 되도록 꼬리표 자리를 먼저 비운다
+        const edited = canEdit ? simEdit(v.mirror.returned) : null;
         const verdict = persona.verdict === 'modify' && !canEdit ? 'accept' : persona.verdict;
         r = await post(`/api/game/sessions/${id}/decision`, { verdict, edited });
         v = r.body;

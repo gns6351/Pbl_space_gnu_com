@@ -764,3 +764,13 @@ test('프롬프트 버전: 요청한 버전 파일이 없는 종류는 그 아�
   assert.equal(p.judge.version, 'v1');
   assert.equal(loadGamePrompts(FIXTURE, 'v1').turn.version, 'v1');
 });
+
+test('시뮬레이터: 돌아온 말이 300자에 가까워도 수정 성향 플레이어는 실제로 고친 300자 이하 문장을 낸다', async () => {
+  const { simEdit } = await import('../src/game/sim.js');
+  for (const n of [10, 294, 300]) {
+    const returned = '가'.repeat(n);
+    const e = simEdit(returned);
+    assert.notEqual(e, returned);
+    assert.ok([...e].length <= 300);
+  }
+});
