@@ -764,3 +764,26 @@ test('프롬프트 버전: 요청한 버전 파일이 없는 종류는 그 아�
   assert.equal(p.judge.version, 'v1');
   assert.equal(loadGamePrompts(FIXTURE, 'v1').turn.version, 'v1');
 });
+
+test('시뮬레이터: 돌아온 말이 300자에 가까워도 수정 성향 플레이어는 실제로 고친 300자 이하 문장을 낸다', async () => {
+  const { simEdit } = await import('../src/game/sim.js');
+  for (const n of [10, 294, 300]) {
+    const returned = '가'.repeat(n);
+    const e = simEdit(returned);
+    assert.notEqual(e, returned);
+    assert.ok([...e].length <= 300);
+  }
+});
+
+test('FR-10: 공백 뺀 문장에서 앞말과 붙어 생기는 위험 규칙 오탐은 걸리지 않고, 진짜 위험 표현은 그대로 걸린다', async () => {
+  const { createGameSafety } = await import('../src/game/safety.js');
+  const rules = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'safety', 'rules.json'), 'utf8'));
+  const s = createGameSafety(rules);
+  // 실제 Gemini 시뮬레이션(2026-12-04)에서 도움 안내로 빠진 조언 문장과 비슷한 일상 표현
+  for (const text of ['모든 걸 혼자 해결하려 하기보다 교수님께 도움을 요청해 보세요.', '혼자 해볼게요', '자유 서술형 문제가 어려워요', '결석 사유서를 내야 해요', '이유 서로 달라요']) {
+    assert.deepEqual(s.risk(text), [], text);
+  }
+  for (const text of ['어제 또 자해했어요.', '자 해 했 어 요', '혼자 자해했어요', '유서를 써 놨어요', '유 서 를 썼 어 요']) {
+    assert.ok(s.risk(text).length > 0, text);
+  }
+});

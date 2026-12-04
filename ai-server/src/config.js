@@ -11,7 +11,7 @@ try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env가 없으�
 
 const env = process.env;
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = 'gemini-3.6-flash'; // 2026-12-04 비교로 정함(docs/requirements.md "모델 선정")
 
 export function loadSettings(overrides = {}) {
   const s = {
