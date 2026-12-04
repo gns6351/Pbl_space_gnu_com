@@ -12,7 +12,7 @@
 |---|---|---|
 | [`ai-server/`](ai-server/) | AI 서버: 손님 생성·손님 대사·조언 판정·자기 지향 변환·점검·위험 감지 (Node.js + Gemini) | 요구사항의 AI 부분 구현 완료, 실제 Gemini로 검증 |
 | [`app/`](app/) | Android 앱 (React Native·Expo): 접수·손님 맞이·상담·거울·마무리 화면, 캐릭터·카드 보관함·설정 | 화면 구현 완료, AI 서버와 연결해 한 판 완주 확인 |
-| [`qa/web/`](qa/web/) | 웹 화면 점검 시나리오 (Playwright, 모의 AI 서버) | 시나리오 65개 |
+| [`qa/web/`](qa/web/) | 웹 화면 점검 시나리오 (Playwright, 모의 AI 서버) | 시나리오 64개 |
 
 ## 빠르게 시작하기 (AI 서버)
 
