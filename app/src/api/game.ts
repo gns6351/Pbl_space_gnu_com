@@ -285,18 +285,6 @@ export async function deleteSession(id: string) {
 export type SavedSession = { id: string; createdAt: string };
 export const listSavedSessions = () => send<{ sessions: SavedSession[] }>('GET', '/saved-sessions');
 
-// 서버 저장에 동의한 판의 반환 문장 카드 (FR-11). verdict: accept·modify·hold·reject
-export type ServerCard = {
-    id: string; sessionId: string; createdAt: string; worry: string;
-    advice?: string | null; returned?: string | null; final?: string | null; verdict?: string | null;
-};
-export const listServerCards = () => send<{ cards: ServerCard[] }>('GET', '/cards');
-/** 서버 카드 삭제: 그 카드의 상담 기록도 함께 지운다. 이미 없으면 지운 것으로 본다 */
-export async function deleteServerCard(id: string) {
-    try { await send('DELETE', '/cards/' + encodeURIComponent(id)); }
-    catch (error) { if (!(error instanceof GameError && error.status === 404)) throw error; }
-}
-
 const post = (path: string, body: object, rid = newRequestId()) => call('POST', path, { ...body, requestId: rid });
 
 // 화면에서 부를 함수들. rid를 넘기면 그 번호로 다시 보낸다 (다시 시도할 때)

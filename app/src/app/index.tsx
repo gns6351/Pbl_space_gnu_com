@@ -12,7 +12,7 @@ import { HAND } from '@/theme/fonts';
 
 // 홈. 처음 실행이면 캐릭터 고르기로, 동의가 저장돼 있으면 바로 걱정 입력으로 간다.
 export default function HomeScreen() {
-  const { loaded, playerId } = useProfile();
+  const { loaded, playerId, cards } = useProfile();
   const start = useStartGame();
 
   if (loaded && !playerId) return <Redirect href="/character" />;
@@ -26,7 +26,7 @@ export default function HomeScreen() {
       footer={
         <>
           <PrimaryButton label="상담 시작하기" onPress={start} disabled={!loaded} />
-          <SecondaryButton label="카드 보관함" onPress={() => router.push('/archive')} />
+          <SecondaryButton label={`카드 보관함${cards.length ? ` (${cards.length})` : ''}`} onPress={() => router.push('/archive')} />
         </>
       }>
       <View style={{ alignItems: 'center', paddingTop: 24, gap: 4 }}>
