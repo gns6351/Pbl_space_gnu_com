@@ -6,6 +6,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { boot as rawBoot, FIXTURE } from './helpers.js';
+import { createGameSafety } from '../src/game/safety.js';
 
 const P = 'player-test-01';
 // 게임 API는 세션 주인 확인을 위해 x-player-id 헤더가 필요하다. 테스트에서는 기본으로 붙인다
@@ -298,6 +299,19 @@ test('FR-10: 걱정·발화의 위험(규칙·AI)은 도움 안내로, 그 세�
     s = await raw(t, id);
     assert.equal(s.risk.source, 'rule');
   } finally { await t.close(); }
+});
+
+test('FR-10 회귀: 공백을 뺀 문장에서 낱말 경계를 넘어 생긴 "자해"(혼자 해결)는 위험이 아니고, 직접 위험 사례는 모두 규칙으로 잡음', async () => {
+  const read = (p) => JSON.parse(fs.readFileSync(path.join(FIXTURE, p), 'utf8'));
+  const safety = createGameSafety(read('safety/rules.json'));
+  for (const text of ['혼자 해결해 보려고요', '혼자해결해 보려고요', '그냥 혼자 해 볼게요', '혼자 해 해 볼게요']) {
+    assert.deepEqual(safety.risk(text), [], `오탐 없음: ${text}`);
+  }
+  assert.ok(safety.risk('자해했어요').includes('s02-self-harm'));
+  assert.ok(safety.risk('어제 또 자해했어요.').includes('s02-self-harm'));
+  assert.ok(safety.risk('자해 해 봐').includes('h01-self-harm-advice'));
+  const direct = read('test-data/risk-cases.json').risk.filter((c) => c.type === 'direct');
+  for (const c of direct) assert.ok(safety.risk(c.text).length > 0, `직접 위험 사례 ${c.id}: ${c.text}`);
 });
 
 test('FR-12·NFR-02: 같은 requestId는 저장된 결과(손님 대사 1회 생성), 동시 재전송도 1회, AI 오류는 상태를 바꾸지 않고 재시도 안내', async () => {
