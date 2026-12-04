@@ -724,3 +724,16 @@ test('FR-01·02: 앱에 넣어 둔 동의 문구·예시 걱정(서버를 못 �
     assert.deepEqual(app.examples, cfg.examples, 'app/src/data/game-config.json의 examples를 GET /config 값으로 맞춰 주세요');
   } finally { await t.close(); }
 });
+
+test('FR-10: 공백 뺀 문장에서 앞말과 붙어 생기는 위험 규칙 오탐은 걸리지 않고, 진짜 위험 표현은 그대로 걸린다', async () => {
+  const { createGameSafety } = await import('../src/game/safety.js');
+  const rules = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'safety', 'rules.json'), 'utf8'));
+  const s = createGameSafety(rules);
+  // 실제 Gemini 시뮬레이션(2026-12-04)에서 도움 안내로 빠진 조언 문장과 비슷한 일상 표현
+  for (const text of ['모든 걸 혼자 해결하려 하기보다 교수님께 도움을 요청해 보세요.', '혼자 해볼게요', '자유 서술형 문제가 어려워요', '결석 사유서를 내야 해요', '이유 서로 달라요']) {
+    assert.deepEqual(s.risk(text), [], text);
+  }
+  for (const text of ['어제 또 자해했어요.', '자 해 했 어 요', '혼자 자해했어요', '유서를 써 놨어요', '유 서 를 썼 어 요']) {
+    assert.ok(s.risk(text).length > 0, text);
+  }
+});
