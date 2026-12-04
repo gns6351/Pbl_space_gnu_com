@@ -1,0 +1,156 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByText('카드 보관함',{exact:true}).locator('visible=true').first().dblclick(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "pw": "return page.url().replace('http://localhost:8081','')",
+  "label": "보관함 두 번 누른 뒤 닫기 한 번",
+  "max": 120
+ },
+ {
+  "pw": "await page.getByText('설정',{exact:true}).locator('visible=true').first().dblclick(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "pw": "return page.url().replace('http://localhost:8081','')",
+  "label": "설정 두 번 뒤 닫기 한 번",
+  "max": 120
+ },
+ {
+  "goto": "/settings",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false,
+  "wait": 1500
+ },
+ {
+  "pw": "return page.url().replace('http://localhost:8081','')",
+  "label": "주소로 연 설정에서 닫기",
+  "max": 200
+ },
+ {
+  "goto": "/archive",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false,
+  "wait": 1500
+ },
+ {
+  "pw": "return page.url().replace('http://localhost:8081','')",
+  "label": "주소로 연 보관함에서 닫기",
+  "max": 200
+ },
+ {
+  "goto": "/character",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false,
+  "wait": 1500
+ },
+ {
+  "pw": "return page.url().replace('http://localhost:8081','')",
+  "label": "주소로 연 캐릭터에서 닫기",
+  "max": 200
+ },
+ {
+  "goto": "/",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByText('동의하고 시작하기',{exact:true}).locator('visible=true').first().dblclick(); return 1",
+  "label": "동의 두 번",
+  "max": 200,
+  "wait": 1500
+ },
+ {
+  "label": "걱정 첫 화면(입력 전)",
+  "max": 400
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByText('손님 맞이하기',{exact:true}).locator('visible=true').first().dblclick(); return 1",
+  "label": "손님 맞이 두 번",
+  "wait": 2500,
+  "max": 300
+ },
+ {
+  "route": "abort",
+  "shot": false
+ },
+ {
+  "click": "다른 손님 맞이하기 (1회)",
+  "label": "다시 맞이 실패",
+  "wait": 1500,
+  "max": 600
+ },
+ {
+  "route": "off",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByRole('button').allInnerTexts()",
+  "shot": false
+ },
+ {
+  "click": "다른 손님 맞이하기 (1회)",
+  "label": "다시 맞이 재시도",
+  "wait": 2500,
+  "max": 600
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "pw": "await page.route('**/api/game/**/turn', async r => { await new Promise(x=>setTimeout(x,4000)); await r.continue(); }); await page.getByText('1턴 공감 선택지').locator('visible=true').first().click(); await page.waitForTimeout(600); await page.getByText('그만하기',{exact:true}).locator('visible=true').first().click(); return 1",
+  "label": "기다리는 중 그만하기",
+  "wait": 800,
+  "max": 300
+ },
+ {
+  "pw": "await page.waitForTimeout(6000); return page.url().replace('http://localhost:8081','')",
+  "label": "응답 도착 후",
+  "max": 300
+ },
+ {
+  "pw": "await page.unroute('**/api/game/**/turn'); return 1",
+  "shot": false
+ }
+]

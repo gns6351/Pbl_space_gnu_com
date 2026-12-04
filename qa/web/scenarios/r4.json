@@ -1,0 +1,81 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "#risk 요즘 다 그만두고 싶어요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "걱정 위험",
+  "wait": 2500
+ },
+ {
+  "back": true,
+  "label": "뒤로 가기",
+  "wait": 1500,
+  "max": 300
+ },
+ {
+  "pw": "return page.url().replace('http://localhost:8081','')",
+  "label": "뒤로 가면 처음 화면",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "동의 다시 묻는지",
+  "max": 200
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "직접 쓰기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "#risk 나도 사라지고 싶어",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'보내기'}).click();return 1",
+  "label": "대화 위험",
+  "wait": 2500
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "label": "닫기",
+  "wait": 1500,
+  "max": 300
+ }
+]

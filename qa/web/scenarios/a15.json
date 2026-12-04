@@ -1,0 +1,72 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "직접 쓰기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 자료를 먼저 세 줄로 요약해 보는 건 어때?",
+  "shot": false
+ },
+ {
+  "sh": "pkill -f \"node src/[s]erver.js\"; sleep 1",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "server down",
+  "wait": 4000,
+  "max": 1500
+ },
+ {
+  "eval": "Array.from(document.querySelectorAll('textarea')).filter(e=>e.offsetParent).map(e=>e.value)",
+  "shot": false
+ },
+ {
+  "sh": "bash \"$QA/ai.sh\"",
+  "shot": false
+ },
+ {
+  "click": "다시",
+  "label": "retry",
+  "wait": 3000,
+  "max": 1500
+ }
+]

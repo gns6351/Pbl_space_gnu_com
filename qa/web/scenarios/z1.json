@@ -1,0 +1,109 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "label": "동의 화면(서버 문구)",
+  "max": 900
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "click": "예시에서 고르기",
+  "label": "예시(서버)",
+  "max": 900
+ },
+ {
+  "click": "팀플",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "예시로 손님",
+  "wait": 2500,
+  "max": 300
+ },
+ {
+  "click": "그만하기",
+  "exact": true,
+  "shot": false,
+  "wait": 1500
+ },
+ {
+  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['retention_days']=14;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
+  "shot": false
+ },
+ {
+  "pw": "await page.reload({waitUntil:'networkidle'}); return 1",
+  "shot": false
+ },
+ {
+  "click": "설정",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByText(/서버에 [0-9]+일 보관/).first().innerText()",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByText(/서버에 [0-9]+일 보관할게요/).first().innerText()",
+  "shot": false
+ },
+ {
+  "click": "그만하기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['retention_days']=30;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
+  "shot": false
+ },
+ {
+  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['version']=4;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
+  "shot": false
+ },
+ {
+  "pw": "await page.goto('http://localhost:8081/',{waitUntil:'networkidle'}); return 1",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "버전 바뀐 뒤 시작",
+  "max": 120
+ },
+ {
+  "sh": "python3 -c \"import json;import os;p=os.environ['REPO']+'/ai-server/content/game.json';g=json.load(open(p,encoding='utf-8'));g['consent']['version']=3;open(p,'w',encoding='utf-8').write(json.dumps(g,ensure_ascii=False,indent=2)+'\\\\n')\"",
+  "shot": false
+ },
+ {
+  "pw": "await page.goto('http://localhost:8081/',{waitUntil:'networkidle'}); return 1",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "버전 되돌린 뒤 시작(동의 유지)",
+  "max": 120
+ }
+]

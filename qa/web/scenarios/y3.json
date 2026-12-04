@@ -1,0 +1,401 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "(선택) 돌려받은 문장 카드를",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(선택) 이번 대화와 반환 카드를",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 전에 친구 앞에서 한 번 연습해 보면 어때?",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "t4",
+  "wait": 2500,
+  "max": 1500,
+  "shot": false
+ },
+ {
+  "click": "4턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "5턴 공감 선택지",
+  "label": "t6",
+  "wait": 2000,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "완벽하지 않아도 괜찮으니까 할 수 있는 만큼만 준비해 봐",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "t7 (suggest end?)",
+  "wait": 2500,
+  "max": 3000,
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "거울 앞에 서기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "완벽하지 않아도 괜찮으니까",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "shot": false,
+  "wait": 5000
+ },
+ {
+  "click": "받아들이기",
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "카드 보관함 보기",
+  "shot": false
+ },
+ {
+  "dialog": "dismiss",
+  "click": "삭제",
+  "exact": true,
+  "label": "카드 삭제 취소",
+  "wait": 1200,
+  "max": 300
+ },
+ {
+  "dialog": "accept",
+  "click": "삭제",
+  "exact": true,
+  "label": "카드 삭제 확인",
+  "wait": 1200,
+  "max": 300
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "label": "마무리로 돌아옴",
+  "max": 800
+ },
+ {
+  "dialog": "dismiss",
+  "click": "이 상담 기록 삭제하기",
+  "label": "기록 삭제 취소",
+  "wait": 1500,
+  "max": 200
+ },
+ {
+  "click": "그만하기",
+  "exact": true,
+  "label": "끝난 판 그만하기(묻지 않음)",
+  "wait": 1500,
+  "max": 150
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "click": "(선택) 이번 대화와 반환 카드를",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 전에 친구 앞에서 한 번 연습해 보면 어때?",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "t4",
+  "wait": 2500,
+  "max": 1500,
+  "shot": false
+ },
+ {
+  "click": "4턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "5턴 공감 선택지",
+  "label": "t6",
+  "wait": 2000,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "완벽하지 않아도 괜찮으니까 할 수 있는 만큼만 준비해 봐",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "t7 (suggest end?)",
+  "wait": 2500,
+  "max": 3000,
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "거울 앞에 서기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "완벽하지 않아도 괜찮으니까",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "shot": false,
+  "wait": 5000
+ },
+ {
+  "click": "받아들이기",
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "click": "처음으로",
+  "shot": false
+ },
+ {
+  "click": "설정",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "click": "이 기기로 저장한 상담 조회",
+  "wait": 2000,
+  "label": "서버 기록",
+  "max": 2000
+ },
+ {
+  "dialog": "dismiss",
+  "pw": "await page.getByText(/상담 삭제$/).locator('visible=true').first().click(); await page.waitForTimeout(1500); return await page.getByText(/상담 삭제$/).count()",
+  "label": "서버 삭제 취소",
+  "max": 100
+ },
+ {
+  "dialog": "accept",
+  "pw": "await page.getByText(/상담 삭제$/).locator('visible=true').first().click(); await page.waitForTimeout(2000); return await page.getByText(/상담 삭제$/).count()",
+  "label": "서버 삭제 확인",
+  "max": 100
+ },
+ {
+  "pw": "return await page.getByText('보관한 카드 모두 삭제',{exact:true}).evaluate(e=>{let n=e;while(n){if(n.getAttribute&&n.getAttribute('aria-disabled')!==null)return n.getAttribute('aria-disabled');n=n.parentElement}return null})",
+  "label": "카드 0장이면 모두 삭제 비활성",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "shot": false,
+  "wait": 2500
+ },
+ {
+  "click": "상담 시작하기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "1턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "2턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "fill": "textarea",
+  "value": "발표 전에 친구 앞에서 한 번 연습해 보면 어때?",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "t4",
+  "wait": 2500,
+  "max": 1500,
+  "shot": false
+ },
+ {
+  "click": "4턴 공감 선택지",
+  "shot": false,
+  "wait": 2000
+ },
+ {
+  "click": "5턴 공감 선택지",
+  "label": "t6",
+  "wait": 2000,
+  "max": 2500,
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "완벽하지 않아도 괜찮으니까 할 수 있는 만큼만 준비해 봐",
+  "shot": false
+ },
+ {
+  "click": "→",
+  "exact": true,
+  "label": "t7 (suggest end?)",
+  "wait": 2500,
+  "max": 3000,
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "거울 앞에 서기",
+  "shot": false,
+  "wait": 3000
+ },
+ {
+  "click": "완벽하지 않아도 괜찮으니까",
+  "shot": false
+ },
+ {
+  "click": "거울에 비춰 보기",
+  "shot": false,
+  "wait": 5000
+ },
+ {
+  "click": "받아들이기",
+  "shot": false
+ },
+ {
+  "click": "마무리하기",
+  "exact": true,
+  "wait": 2500,
+  "shot": false
+ },
+ {
+  "dialog": "accept",
+  "click": "이 상담 기록 삭제하기",
+  "label": "기록 삭제 확인",
+  "wait": 2000,
+  "max": 150
+ }
+]
