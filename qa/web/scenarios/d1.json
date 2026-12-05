@@ -1,0 +1,154 @@
+[
+ {
+  "label": "첫 실행(캐릭터)",
+  "wait": 800
+ },
+ {
+  "click": "건너뛰기",
+  "exact": true,
+  "label": "건너뛰기→홈"
+ },
+ {
+  "eval": "localStorage.getItem('mirror.playerId')",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByRole('tab').evaluateAll(es=>es.map(e=>e.innerText+':'+e.getAttribute('aria-selected')))",
+  "shot": false
+ },
+ {
+  "role": "tab",
+  "name": "설정",
+  "label": "탭→설정"
+ },
+ {
+  "pw": "return page.url()",
+  "shot": false
+ },
+ {
+  "role": "tab",
+  "name": "설정",
+  "label": "설정 탭 다시 누름(그대로)"
+ },
+ {
+  "role": "tab",
+  "name": "홈",
+  "label": "탭→홈"
+ },
+ {
+  "role": "tab",
+  "name": "설정",
+  "shot": false
+ },
+ {
+  "click": "거울에 비칠 캐릭터 바꾸기",
+  "label": "캐릭터(설정에서)"
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'캐릭터 5'}).click(); return 1",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "label": "닫기→설정(저장 안 함)"
+ },
+ {
+  "eval": "localStorage.getItem('mirror.playerId')",
+  "shot": false
+ },
+ {
+  "click": "거울에 비칠 캐릭터 바꾸기",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByRole('button',{name:/^캐릭터 \\d$/}).evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')+':'+e.getAttribute('aria-selected')))",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'캐릭터 5'}).click(); return 1",
+  "shot": false
+ },
+ {
+  "click": "저장하기",
+  "exact": true,
+  "label": "저장하기→설정"
+ },
+ {
+  "eval": "localStorage.getItem('mirror.playerId')",
+  "shot": false
+ },
+ {
+  "pw": "return await page.evaluate(()=>[...document.querySelectorAll('img')].map(i=>i.src.split('/').pop().split('?')[0]).filter(s=>/guest|player/.test(s)))",
+  "shot": false
+ },
+ {
+  "role": "tab",
+  "name": "홈",
+  "label": "홈(거울에 캐릭터 5)"
+ },
+ {
+  "pw": "return await page.evaluate(()=>[...document.querySelectorAll('img')].map(i=>i.src.split('/').pop().split('?')[0]).filter(s=>/guest|player/.test(s)))",
+  "shot": false
+ },
+ {
+  "role": "tab",
+  "name": "설정",
+  "shot": false
+ },
+ {
+  "back": true,
+  "label": "설정에서 뒤로 가기→홈"
+ },
+ {
+  "pw": "return page.url()",
+  "shot": false
+ },
+ {
+  "pw": "return await page.getByRole('tab').evaluateAll(es=>es.map(e=>e.innerText+':'+e.getAttribute('aria-selected')))",
+  "shot": false
+ },
+ {
+  "goto": "/",
+  "shot": false
+ },
+ {
+  "click": "상담 시작하기",
+  "label": "동의"
+ },
+ {
+  "pw": "return await page.getByRole('tab',{name:'홈'}).count()",
+  "shot": false
+ },
+ {
+  "click": "(필수) 위 내용에 동의해요",
+  "shot": false
+ },
+ {
+  "click": "동의하고 시작하기",
+  "shot": false
+ },
+ {
+  "fill": "textarea",
+  "value": "다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요",
+  "shot": false
+ },
+ {
+  "click": "손님 맞이하기",
+  "label": "손님",
+  "wait": 2500
+ },
+ {
+  "pw": "return await page.evaluate(()=>[...document.querySelectorAll('img')].map(i=>i.src.split('/').pop().split('?')[0]).filter(s=>/guest|player/.test(s)))",
+  "shot": false
+ },
+ {
+  "click": "다른 손님 맞이하기 (1회)",
+  "label": "다시 맞이",
+  "wait": 2500
+ },
+ {
+  "pw": "return await page.evaluate(()=>[...document.querySelectorAll('img')].map(i=>i.src.split('/').pop().split('?')[0]).filter(s=>/guest|player/.test(s)))",
+  "shot": false
+ }
+]

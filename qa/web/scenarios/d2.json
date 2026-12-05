@@ -1,0 +1,126 @@
+[
+ {
+  "click": "이 모습으로 시작하기",
+  "shot": false
+ },
+ {
+  "eval": "localStorage.setItem('mirror.playerId','player_02');localStorage.setItem('mirror.cards',\"[{\\\"id\\\": \\\"c-long\\\", \\\"worry\\\": \\\"다음 주 발표가 있는데 준비가 하나도 안 된 것 같아요\\\", \\\"text\\\": \\\"완벽하지 않아도 괜찮으니까 나도 할 수 있는 만큼만 준비해 보자. 오늘은 여기까지 한 나를 칭찬해 주고, 내일 아침에 남은 부분을 천천히 다시 보면 돼. 너무 급하게 생각하지 않아도 괜찮아.\\\", \\\"advice\\\": \\\"완벽하지 않아도 괜찮으니까 할 수 있는 만큼만 준비해 봐\\\", \\\"decision\\\": \\\"받아들이기\\\", \\\"createdAt\\\": \\\"2026-12-03T10:00:00.000Z\\\"}, {\\\"id\\\": \\\"c-mid\\\", \\\"worry\\\": \\\"친구랑 싸우고 나서 먼저 연락하기가 어려워요\\\", \\\"text\\\": \\\"나도 먼저 짧게 안부를 물어볼 수 있어\\\", \\\"advice\\\": \\\"먼저 짧게 안부를 물어보면 어때?\\\", \\\"decision\\\": \\\"고쳐서 받기\\\", \\\"createdAt\\\": \\\"2026-12-04T10:00:00.000Z\\\"}, {\\\"id\\\": \\\"c-old\\\", \\\"worry\\\": \\\"시험이 걱정돼요\\\", \\\"text\\\": \\\"한 문제씩 풀어 보자\\\", \\\"decision\\\": null, \\\"createdAt\\\": \\\"2026-11-30T10:00:00.000Z\\\"}]\");'ok'",
+  "shot": false
+ },
+ {
+  "goto": "/archive",
+  "label": "보관함(카드 3장)",
+  "wait": 1500
+ },
+ {
+  "pw": "return await page.getByRole('button',{name:/북마크|카드 열기/}).evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'북마크',exact:true}).nth(1).click(); return 1",
+  "label": "2번째 엽서 북마크"
+ },
+ {
+  "eval": "JSON.parse(localStorage.getItem('mirror.cards')).map(c=>c.id+':'+!!c.bookmarked).join(',')",
+  "shot": false
+ },
+ {
+  "role": "tab",
+  "name": "북마크",
+  "label": "북마크 필터"
+ },
+ {
+  "pw": "return await page.getByRole('button',{name:'카드 열기'}).count()",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'카드 열기'}).first().click(); return 1",
+  "label": "상세 카드(북마크한 카드)",
+  "wait": 1500
+ },
+ {
+  "pw": "return await page.getByRole('dialog').innerText()",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('dialog').getByRole('button',{name:'북마크 해제'}).click(); return 1",
+  "label": "상세에서 북마크 해제"
+ },
+ {
+  "eval": "JSON.parse(localStorage.getItem('mirror.cards')).map(c=>c.id+':'+!!c.bookmarked).join(',')",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('dialog').getByText('닫기',{exact:true}).click(); return 1",
+  "label": "상세 닫기(빈 북마크 목록)"
+ },
+ {
+  "role": "tab",
+  "name": "전체",
+  "label": "전체 필터"
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'카드 열기'}).nth(2).click(); return 1",
+  "label": "예전 카드(원문 없음) 상세",
+  "wait": 1500
+ },
+ {
+  "pw": "return await page.getByRole('dialog').innerText()",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByLabel('상세 카드 닫기').click({position:{x:20,y:20}}); return 1",
+  "label": "어두운 바깥 눌러 닫기"
+ },
+ {
+  "pw": "return await page.getByRole('dialog').count()",
+  "shot": false
+ },
+ {
+  "dialog": "dismiss",
+  "pw": "await page.getByRole('button',{name:'카드 열기'}).first().click(); await page.waitForTimeout(800); await page.getByRole('dialog').getByRole('button',{name:'이 카드 삭제'}).click(); return 1",
+  "label": "삭제 취소"
+ },
+ {
+  "eval": "JSON.parse(localStorage.getItem('mirror.cards')).length",
+  "shot": false
+ },
+ {
+  "dialog": "accept",
+  "pw": "await page.getByRole('dialog').getByRole('button',{name:'이 카드 삭제'}).click(); return 1",
+  "label": "삭제 확인"
+ },
+ {
+  "eval": "JSON.parse(localStorage.getItem('mirror.cards')).map(c=>c.id).join(',')",
+  "shot": false
+ },
+ {
+  "pw": "await page.getByRole('button',{name:'북마크',exact:true}).first().click(); return 1",
+  "shot": false
+ },
+ {
+  "goto": "/archive",
+  "label": "새로고침 뒤 북마크 유지"
+ },
+ {
+  "eval": "JSON.parse(localStorage.getItem('mirror.cards')).map(c=>c.id+':'+!!c.bookmarked).join(',')",
+  "shot": false
+ },
+ {
+  "click": "닫기",
+  "exact": true,
+  "label": "보관함 닫기(앞 화면 없음)→홈"
+ },
+ {
+  "pw": "return page.url()",
+  "shot": false
+ },
+ {
+  "click": "카드 보관함",
+  "label": "홈→보관함"
+ },
+ {
+  "click": "새 상담 시작하기",
+  "label": "새 상담(동의 전)"
+ }
+]
