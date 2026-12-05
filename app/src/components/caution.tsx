@@ -10,7 +10,7 @@ type Props = { title?: string; items: string[] };
 export function Caution({ title = '꼭 알아 두세요', items }: Props) {
   return (
     <View style={[styles.box, CRAYON && plain]} accessibilityRole="summary">
-      {CRAYON ? <CrayonFrame fill="rgba(246,196,106,0.08)" stroke={C.warm} strokeWidth={1.6} radius={14} seed={13} grainOpacity={0.06} grainTone="light" /> : null}
+      {CRAYON ? <CrayonFrame fill="rgba(255,244,199,0.10)" radius={16} seed={13} grainOpacity={0.05} grainTone="light" /> : null}
       <Text style={styles.title}>{title}</Text>
       {items.map((it) => (
         <View key={it} style={styles.row}>
@@ -23,7 +23,7 @@ export function Caution({ title = '꼭 알아 두세요', items }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.warm, backgroundColor: 'rgba(246,196,106,0.08)', gap: 4 },
+  box: { padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,244,199,0.10)', gap: 4 },
   title: { fontSize: 17, fontFamily: HAND, color: C.warm },
   row: { flexDirection: 'row', gap: 6 },
   dot: { fontSize: 14, lineHeight: 21, color: C.warm },

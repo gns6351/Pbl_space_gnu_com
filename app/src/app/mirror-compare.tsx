@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage, game, isSessionGone, newRequestId } from '@/api/game';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -11,8 +11,7 @@ import { useProfile } from '@/state/profile';
 import { useSession } from '@/state/session';
 import { useQuitGame } from '@/state/use-quit-game';
 import { C } from '@/theme/colors';
-import { CrayonFrame, plain } from '@/components/crayon';
-import { CRAYON, HAND } from '@/theme/fonts';
+import { Title } from '@/components/text';
 
 const DECISIONS = [
   { key: '수용', label: '받아들이기' },
@@ -33,6 +32,7 @@ export default function MirrorCompareScreen() {
   // FR-09: 문장을 실제로 고쳤을 때만 '고쳐서 받기'. 고치면 판단이 '고쳐서 받기'로 바뀐다
   const changed = text.trim() !== shown.trim();
   const options = DECISIONS;
+  const [showPast, setShowPast] = useState(false);
   const [inputHeight, setInputHeight] = useState<number | null>(null); // 웹은 여러 줄 입력칸이 저절로 늘지 않는다
   const fit = mirrorFit(text.length); // 점검 실패: 새 문장 없이 원문만
 
@@ -93,12 +93,21 @@ export default function MirrorCompareScreen() {
         </>
       }>
 
-      <View style={{ gap: 8 }}>
-        <Ctx label="처음 적은 걱정" text={s.worry} />
-        <Ctx label="손님에게 한 말" text={s.highlight ?? ''} />
+      <Title>이 말을 나에게{'\n'}어떻게 할까요?</Title>
+      {/* 지난 대화(처음 걱정·손님에게 한 말)는 접어 두고, 필요할 때 펼쳐 본다 */}
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPast }} onPress={() => setShowPast(!showPast)} style={styles.chip}>
+          <Text style={styles.chipText}>지난 대화 보기 {showPast ? '▴' : '▾'}</Text>
+        </Pressable>
+        {showPast ? (
+          <View style={{ gap: 8, alignSelf: 'stretch' }}>
+            <Ctx label="처음 적은 걱정" text={s.worry} />
+            <Ctx label="손님에게 한 말" text={s.highlight ?? ''} />
+          </View>
+        ) : null}
       </View>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <Mirror width={fit.width} height={fit.height} reflection={playerImage(playerId)} reflectionOpacity={fit.reflectionOpacity} style={{ paddingHorizontal: fit.width * 0.11, gap: 8 }}>
+        <Mirror width={fit.width} reflection={playerImage(playerId)} reflectionOpacity={fit.reflectionOpacity}>
           <Text style={styles.mirrorLabel}>{failed ? '거울에 비친 말' : '거울이 돌려준 말'}</Text>
           <TextInput
             value={text}
@@ -107,14 +116,13 @@ export default function MirrorCompareScreen() {
             editable={!sending}
             multiline
             accessibilityLabel={failed ? '손님에게 한 말 원문' : '거울이 돌려준 말'}
-            style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.62 }, Platform.OS === 'web' && inputHeight ? { height: inputHeight } : null]}
+            style={[styles.mirrorText, fit.text, mirrorPanel, { maxHeight: fit.height * 0.55 }, Platform.OS === 'web' && inputHeight ? { height: inputHeight } : null]}
           />
         </Mirror>
         <Text style={styles.hint}>
-          {failed ? '이번에는 새 문장을 만들지 못해 원래 했던 말을 비춰요. 눌러서 나에게 하는 말로 고칠 수 있어요' : '거울 속 문장을 눌러 고칠 수 있어요'}
+          {failed ? '이번에는 새 문장을 만들지 못해 원래 했던 말을 비춰요. 눌러서 나에게 하는 말로 고칠 수 있어요' : "✎ 거울 속 문장을 고치면 '고쳐서 받기'를 고를 수 있어요"}
         </Text>
       </View>
-      <Text style={styles.question}>이 말을 나에게 어떻게 할까요?</Text>
       <View style={styles.grid}>
         {options.map((d) => {
           // 고친 문장은 '고쳐서 받기'로만, 고치지 않았으면 '고쳐서 받기'를 고를 수 없다
@@ -135,9 +143,7 @@ export default function MirrorCompareScreen() {
           <Text style={styles.hint}>{"고친 문장은 '고쳐서 받기'로 기록돼요. 다른 선택을 하려면 원래 문장으로 되돌려 주세요."}</Text>
           <SecondaryButton label="원래 문장으로 되돌리기" disabled={sending} onPress={() => edit(shown)} />
         </>
-      ) : (
-        <Text style={styles.hint}>{"'고쳐서 받기'는 거울 속 문장을 고치면 고를 수 있어요"}</Text>
-      )}
+      ) : null}
       <Text style={styles.hint}>어떤 선택이든 똑같이 오늘 상담의 마무리로 기록돼요</Text>
     </Screen>
   );
@@ -145,9 +151,8 @@ export default function MirrorCompareScreen() {
 
 function Ctx({ label, text }: { label: string; text: string }) {
   return (
-    <View style={[styles.ctx, CRAYON && plain]}>
-      {CRAYON ? <CrayonFrame fill={'rgba(255,255,255,0.04)'} stroke={C.border} radius={12} seed={label.length} grainOpacity={0} /> : null}
-      <Text style={{ fontSize: 14, fontWeight: '500', color: C.sub }}>{label}</Text>
+    <View style={styles.ctx}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: C.lilac }}>{label}</Text>
       <Text style={{ fontSize: 14, lineHeight: 21, color: C.text }}>{text}</Text>
     </View>
   );
@@ -158,10 +163,11 @@ const VERDICT = { 수용: 'accept', 수정: 'modify', 보류: 'hold', 거부: 'r
 
 const styles = StyleSheet.create({
   error: { fontSize: 14, lineHeight: 21, color: C.danger, textAlign: 'center' },
-  ctx: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: 'rgba(255,255,255,0.04)', gap: 2 },
-  mirrorLabel: { fontSize: 17, fontFamily: HAND, color: '#3E5366', letterSpacing: 0.6 },
+  ctx: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.panel, gap: 2 },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.panel, justifyContent: 'center' },
+  chipText: { fontSize: 13, color: C.ice },
+  mirrorLabel: { fontSize: 13, fontWeight: '600', color: '#4A5190' },
   mirrorText: { width: '100%', minHeight: 110, color: C.onGlass, textAlign: 'center', textAlignVertical: 'center' },
-  hint: { fontSize: 14, color: C.sub, textAlign: 'center' },
-  question: { fontSize: 14, fontWeight: '500', color: C.text, textAlign: 'center' },
+  hint: { fontSize: 13, lineHeight: 19, color: C.sub, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
 });

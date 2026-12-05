@@ -19,7 +19,7 @@ export function GuestCard({ name, age, background, reason }: Props) {
   const meta = [age, background].filter(Boolean).join(' · ');
   return (
     <View style={[styles.card, CRAYON && plain]}>
-      {CRAYON ? <CrayonFrame fill={C.panel} stroke="#5A6470" radius={16} seed={name.length + 3} grainOpacity={0.06} grainTone="light" /> : null}
+      {CRAYON ? <CrayonFrame fill={C.panel} radius={20} seed={name.length + 3} grainOpacity={0.05} grainTone="light" /> : null}
       <View style={styles.head}>
         <Text style={styles.name}>{name}</Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
@@ -32,7 +32,7 @@ export function GuestCard({ name, age, background, reason }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.panel, gap: 6 },
+  card: { padding: 16, borderRadius: 20, backgroundColor: C.panel, gap: 6 },
   head: { alignItems: 'center', gap: 2 },
   name: { fontSize: 25, fontFamily: HAND, color: C.text },
   meta: { fontSize: 14, color: C.sub },

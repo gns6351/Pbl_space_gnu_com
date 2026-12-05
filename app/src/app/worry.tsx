@@ -1,19 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { errorMessage, game, GameError, newRequestId, View as GameView } from '@/api/game';
 import { Check } from '@/components/consent-notice';
 import { useProfile } from '@/state/profile';
 import { PrimaryButton } from '@/components/buttons';
-import { CrayonFrame, plain } from '@/components/crayon';
+import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { Waiting } from '@/components/waiting';
 import { useGameConfig } from '@/state/use-game-config';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
-import { CRAYON, HAND } from '@/theme/fonts';
+import { Hint, Lead, Title } from '@/components/text';
 
 type Mode = 'write' | 'example';
 
@@ -83,29 +84,36 @@ export default function WorryScreen() {
     }
   };
 
+  // 동의 체크는 버튼 바로 위에 둔다. 보내는 중·실패 뒤에는 고른 내용을 글로 보여 준다
+  const storeRow =
+    sending || error ? (
+      <Hint>{storeDialogue ? '이번 대화 서버 저장에 동의했어요.' : '이번 대화는 서버 파일에 저장하지 않아요.'}</Hint>
+    ) : (
+      <Check checked={storeDialogue} onToggle={() => setStoreDialogue(!storeDialogue)} label={notice.store_label} />
+    );
+
   return (
     <Screen
       step={from === 'consent' ? '접수 2/2' : '접수'}
       footer={
         sending ? (
-          <Waiting text="손님이 상담소로 오고 있어요" />
+          <>
+            {storeRow}
+            <Waiting text="손님이 상담소로 오고 있어요" />
+          </>
         ) : (
           <>
+            {storeRow}
             {error ? <Text style={styles.warn}>{error}</Text> : null}
             <PrimaryButton label={error ? '다시 시도하기' : '손님 맞이하기'} onPress={next} disabled={!valid} />
           </>
         )
     }>
       <View style={{ gap: 6 }}>
-        <Text style={styles.title}>요즘 마음에 걸리는 일이 있나요?</Text>
-        <Text style={styles.body}>털어놓은 고민을 닮은 손님이 상담소를 찾아올 거예요.</Text>
+        <Title>요즘 마음에 걸리는{'\n'}일이 있나요?</Title>
+        <Lead>털어놓은 고민을 닮은 손님이 상담소를 찾아와요.</Lead>
       </View>
 
-      {sending || error ? (
-        <Text style={styles.body}>{storeDialogue ? '이번 대화 서버 저장에 동의했어요.' : '이번 대화는 서버 파일에 저장하지 않아요.'}</Text>
-      ) : (
-        <Check checked={storeDialogue} onToggle={() => setStoreDialogue(!storeDialogue)} label={notice.store_label} />
-      )}
       <Segmented<Mode>
         options={[
           { key: 'write', label: '직접 쓰기' },
@@ -118,8 +126,7 @@ export default function WorryScreen() {
       {mode === 'write' ? (
         <View style={{ gap: 8 }}>
           {/* 안쪽 여백은 바깥 틀에 둔다. 글이 길어 스크롤돼도 테두리 밖으로 나가지 않게 */}
-          <View style={[styles.inputBox, CRAYON && plain]}>
-            {CRAYON ? <CrayonFrame fill="rgba(234,244,255,0.06)" stroke="#CFE3F5" radius={20} seed={9} grainOpacity={0.05} grainTone="light" /> : null}
+          <View style={styles.inputBox}>
             <TextInput
               value={text}
               onChangeText={setText}
@@ -136,30 +143,22 @@ export default function WorryScreen() {
           {tooShort ? <Text style={styles.warn}>5자 이상 써 주세요</Text> : null}
         </View>
       ) : (
-        <View style={{ gap: 8 }}>
-          {examples.map((e) => {
+        <View style={{ gap: 10 }}>
+          {examples.map((e, i) => {
             const on = pickedId === e.id;
             return (
-              <Pressable
-                key={e.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                onPress={() => setPickedId(on ? null : e.id)}
-                style={[styles.example, on && styles.exampleOn, CRAYON && plain]}>
-                {CRAYON ? (
-                  <CrayonFrame
-                    fill={on ? 'rgba(234,244,255,0.1)' : 'rgba(255,255,255,0.04)'}
-                    stroke={on ? '#CFE3F5' : '#5A6470'}
-                    strokeWidth={on ? 2 : 1.6}
-                    radius={14}
-                    seed={e.text.length}
-                    grainOpacity={0.06}
-                    grainTone="light"
-                  />
-                ) : null}
-                <Text style={styles.exampleKey}>{e.topic}</Text>
-                <Text style={styles.exampleText}>{e.text}</Text>
-              </Pressable>
+              // 고르지 않은 카드는 한 줄만, 고른 카드는 걱정 전체를 펼쳐 보여 준다
+              <Card key={e.id} role="radio" on={on} onPress={() => setPickedId(on ? null : e.id)} seed={i + 5} style={{ alignItems: on ? 'flex-start' : 'center' }}>
+                <View style={styles.icon}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24">
+                    <Path d={TOPIC_ICON[e.id] ?? TOPIC_ICON.default} stroke={C.lilac} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={styles.exampleKey}>{e.topic}</Text>
+                  <Text style={[styles.exampleText, on && styles.exampleTextOn]} numberOfLines={on ? undefined : 1}>{e.text}</Text>
+                </View>
+              </Card>
             );
           })}
         </View>
@@ -168,35 +167,31 @@ export default function WorryScreen() {
   );
 }
 
+// 예시 걱정 주제별 아이콘 (서버 설정에 새 주제가 생기면 기본 아이콘)
+const TOPIC_ICON: Record<string, string> = {
+  exam: 'M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13',
+  team: 'M8 6a3 3 0 110 6 3 3 0 010-6zM16.5 7a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM3 19c.5-3 2.6-4.6 5-4.6s4.5 1.6 5 4.6M13.5 15.2c.9-.6 1.9-.9 3-.9 2 0 3.6 1.4 4 4',
+  job: 'M6 7.5h12a2.5 2.5 0 012.5 2.5v7a2.5 2.5 0 01-2.5 2.5H6A2.5 2.5 0 013.5 17v-7A2.5 2.5 0 016 7.5zM9 7.5V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v1.5M3.5 12.5h17',
+  default: 'M4 6.5C4 5 5 4 6.5 4h11C19 4 20 5 20 6.5v7c0 1.5-1 2.5-2.5 2.5H11l-4 4v-4h-.5C5 16 4 15 4 13.5z',
+};
+
 const styles = StyleSheet.create({
-  title: { fontSize: 25, fontFamily: HAND, color: C.text },
-  body: { fontSize: 17, lineHeight: 24, fontFamily: HAND, color: C.muted },
   inputBox: {
     height: 170,
     paddingTop: 14,
     paddingBottom: 34,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: '#CFE3F5',
-    backgroundColor: 'rgba(234,244,255,0.06)',
-    boxShadow: '0 0 18px rgba(170,215,255,0.18)',
+    borderColor: 'rgba(191,200,255,0.45)',
+    backgroundColor: 'rgba(191,200,255,0.08)',
   },
   input: { flex: 1, padding: 0, color: C.text, fontSize: 15, lineHeight: 24 },
   // 입력칸 안 오른쪽 아래 글자 수
-  counter: { position: 'absolute', right: 16, bottom: 10, fontSize: 15, fontFamily: HAND, color: C.sub },
-  warn: { paddingHorizontal: 12, fontSize: 15, fontFamily: HAND, color: C.danger },
-  example: {
-    minHeight: 56,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    gap: 2,
-  },
-  exampleOn: { borderColor: '#CFE3F5', borderWidth: 1.5, backgroundColor: 'rgba(234,244,255,0.1)', boxShadow: '0 0 16px rgba(170,215,255,0.25)' },
-  exampleKey: { fontSize: 17, fontFamily: HAND, color: C.text },
-  exampleText: { fontSize: 14, color: C.muted },
+  counter: { position: 'absolute', right: 16, bottom: 10, fontSize: 13, color: C.sub },
+  warn: { paddingHorizontal: 12, fontSize: 14, color: C.danger, textAlign: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 15, backgroundColor: 'rgba(230,214,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  exampleKey: { fontSize: 16, fontWeight: '700', color: C.text },
+  exampleText: { fontSize: 13.5, lineHeight: 20, color: C.muted },
+  exampleTextOn: { color: C.text },
 });

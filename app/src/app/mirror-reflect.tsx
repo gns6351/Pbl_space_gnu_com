@@ -72,7 +72,7 @@ export default function MirrorReflectScreen() {
     <Screen step="거울" glowAt="50% 40%">
       <View style={styles.center}>
         <Animated.View style={{ opacity: pulse }}>
-          <Mirror width={240} height={320} reflection={playerImage(playerId)} reflectionOpacity={0.5} />
+          <Mirror width={260} reflection={playerImage(playerId)} reflectionOpacity={0.6} />
         </Animated.View>
         {failed ? (
           <RetryCard title="거울이 잠깐 흐려졌어요" message={failed} onRetry={gone ? restart : reflect} retryLabel={gone ? '처음부터 다시 시작' : undefined} />

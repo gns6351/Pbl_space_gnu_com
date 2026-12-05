@@ -1,65 +1,74 @@
 import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TabBar } from '@/components/tab-bar';
 import { useQuitGame } from '@/state/use-quit-game';
 import { C } from '@/theme/colors';
-import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
-import { CRAYON } from '@/theme/fonts';
+import { HAND } from '@/theme/fonts';
+
+const sky = require('../../assets/images/night-sky.jpg');
 
 type Props = {
   step: string;
-  action?: string; // 오른쪽 위 버튼 글자 (기본: 그만하기)
+  /** 오른쪽 위 버튼 글자 (기본: 그만하기). null이면 버튼을 숨긴다 (홈·설정처럼 탭 바가 있는 화면) */
+  action?: string | null;
   onAction?: () => void;
   footer?: ReactNode;
   children: ReactNode;
   glowAt?: string; // 배경이 밝아지는 위치, 예: '50% 30%'
+  /** 아래 탭 바 (홈·설정 화면만) */
+  tab?: 'home' | 'settings';
 };
 
-// 모든 화면 공통 틀: 상단 바 + 내용 + 하단 버튼 영역 (FR-11: 모든 화면에 그만하기)
-export function Screen({ step, action = '그만하기', onAction, footer, children, glowAt = '50% 28%' }: Props) {
+// 모든 화면 공통 틀: 밤하늘 배경 + 상단 바 + 내용 + 하단 버튼 영역 (FR-11: 상담 중 모든 화면에 그만하기)
+export function Screen({ step, action = '그만하기', onAction, footer, children, glowAt = '50% 30%', tab }: Props) {
   const quitGame = useQuitGame();
   const quit = onAction ?? quitGame;
 
   return (
-    <SafeAreaView
-      style={[styles.root, { backgroundImage: `radial-gradient(ellipse 90% 45% at ${glowAt}, ${C.bgGlow} 0%, ${C.bg} 72%)` }]}>
-      <View style={styles.header}>
-        <Text style={styles.step}>{step}</Text>
-        <Pressable accessibilityRole="button" onPress={quit} style={[styles.pill, CRAYON && plain]} hitSlop={4}>
-          {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={crayonLine} strokeWidth={1.8} radius={22} seed={action.length} grainOpacity={0.1} grainTone="light" /> : null}
-          <Text style={styles.pillText}>{action}</Text>
-        </Pressable>
+    <View style={styles.root}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+        <Image source={sky} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
-    </SafeAreaView>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: `radial-gradient(ellipse 85% 40% at ${glowAt}, rgba(80,88,150,0.55) 0%, rgba(80,88,150,0) 100%)` }]} />
+      <SafeAreaView style={{ flex: 1 }} edges={tab ? ['top'] : ['top', 'bottom']}>
+        {step || action ? (
+          <View style={styles.header}>
+            <Text style={styles.step}>{step}</Text>
+            {action ? (
+              <Pressable accessibilityRole="button" onPress={quit} style={styles.pill} hitSlop={4}>
+                <Text style={styles.pillText}>{action}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        <ScrollView contentContainerStyle={[styles.content, !(step || action) && { paddingTop: 28 }]} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </SafeAreaView>
+      {tab ? (
+        <SafeAreaView edges={['bottom']} style={{ backgroundColor: 'rgba(31,35,59,0.94)' }}>
+          <TabBar current={tab} />
+        </SafeAreaView>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: C.bg, overflow: 'hidden' },
   header: {
     height: 56,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: C.line,
   },
-  step: { fontSize: 14, fontWeight: '500', color: C.muted },
-  pill: {
-    height: 44,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.borderStrong,
-    justifyContent: 'center',
-  },
+  step: { fontSize: 20, fontFamily: HAND, color: C.ice },
+  pill: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.panel, justifyContent: 'center' },
   pillText: { fontSize: 14, color: C.text },
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16, gap: 18 },
-  footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 8 },
+  content: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 16, gap: 18 },
+  footer: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 22, gap: 10 },
 });
