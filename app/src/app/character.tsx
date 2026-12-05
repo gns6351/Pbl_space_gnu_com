@@ -1,15 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Mirror } from '@/components/mirror';
 import { Screen } from '@/components/screen';
 import { players } from '@/data/players';
 import { useProfile } from '@/state/profile';
-import { C, glow } from '@/theme/colors';
-import { CRAYON, HAND } from '@/theme/fonts';
-import { CrayonFrame, plain } from '@/components/crayon';
+import { glow } from '@/theme/colors';
+import { Lead, Title } from '@/components/text';
 import { notify } from '@/components/notify';
 import { closeScreen } from '@/state/navigation';
 
@@ -34,12 +33,12 @@ export default function CharacterScreen() {
       onAction={first ? done : closeScreen}
       glowAt="50% 24%"
       footer={<PrimaryButton label={first ? '이 모습으로 시작하기' : '저장하기'} onPress={done} />}>
-      <View style={{ alignItems: 'center' }}>
-        <Mirror width={150} height={200} reflection={current.image} />
-      </View>
       <View style={{ gap: 6 }}>
-        <Text style={styles.title}>거울에 비칠 내 모습을 골라 주세요</Text>
-        <Text style={styles.body}>거울 장면마다 이 캐릭터가 비춰요. 나중에 바꿀 수 있어요.</Text>
+        <Title>거울에 비칠 내 모습을{'\n'}골라 주세요</Title>
+        <Lead>거울 장면마다 이 캐릭터가 비춰요. 나중에 설정에서 바꿀 수 있어요.</Lead>
+      </View>
+      <View style={{ alignItems: 'center' }}>
+        <Mirror width={190} reflection={current.image} />
       </View>
       <View style={styles.grid}>
         {players.map((p, i) => {
@@ -51,14 +50,9 @@ export default function CharacterScreen() {
               accessibilityLabel={`캐릭터 ${i + 1}`}
               accessibilityState={{ selected: on }}
               onPress={() => setPicked(p.id)}
-              style={[styles.cell, on && styles.cellOn, CRAYON && plain, CRAYON && on && { boxShadow: glow.soft }]}>
-              {/* 바탕 칠은 캐릭터 뒤에, 손그림 테두리는 캐릭터 앞에 그린다 */}
-              {CRAYON ? <CrayonFrame fill={on ? 'rgba(234,244,255,0.14)' : 'rgba(255,255,255,0.06)'} radius={48} seed={i + 1} grainOpacity={0} /> : null}
-              {/* 캐릭터는 손그림 선과 같은 위치(안쪽 CLIP_INSET px)에서 둥글게 잘라, 선 밖으로 비치지 않게 한다 */}
-              <View style={styles.clip}>
-                <Image source={p.image} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
-              </View>
-              {CRAYON ? <CrayonFrame stroke={on ? '#CFE3F5' : C.border} strokeWidth={on ? 2 : 1.6} radius={48} seed={i + 1} grainOpacity={0} /> : null}
+              style={[styles.cell, on && styles.cellOn]}>
+              {/* 얼굴이 잘 보이게 위쪽을 기준으로 동그랗게 자른다 */}
+              <Image source={p.image} style={styles.face} resizeMode="cover" />
             </Pressable>
           );
         })}
@@ -67,33 +61,9 @@ export default function CharacterScreen() {
   );
 }
 
-// 손그림 선이 칸 가장자리에서 들어와 있는 정도 (선 굵기 + 여유). 삐져나오면 늘리고, 빈틈이 보이면 줄인다
-const CLIP_INSET = 3;
-
 const styles = StyleSheet.create({
-  clip: {
-    position: 'absolute',
-    top: CLIP_INSET,
-    left: CLIP_INSET,
-    right: CLIP_INSET,
-    bottom: CLIP_INSET,
-    borderRadius: 48 - CLIP_INSET,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  title: { fontSize: 25, fontFamily: HAND, fontWeight: 'normal', color: C.text, textAlign: 'center' },
-  body: { fontSize: 14, lineHeight: 22, color: C.muted, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
-  cell: {
-    width: '23%',
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
-  cellOn: { borderWidth: 2, borderColor: '#CFE3F5', backgroundColor: 'rgba(234,244,255,0.14)', boxShadow: glow.soft },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  cell: { width: '22%', aspectRatio: 1, borderRadius: 999, backgroundColor: 'rgba(191,200,255,0.16)', overflow: 'hidden' },
+  cellOn: { borderWidth: 3, borderColor: '#E8EBFF', boxShadow: glow.soft },
+  face: { width: '100%', height: '125%' },
 });

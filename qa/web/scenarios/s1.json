@@ -273,7 +273,7 @@
   "label": "홈(카드 여전히 1)"
  },
  {
-  "click": "내 캐릭터 바꾸기",
+  "click": "설정", "exact": true}, {"click": "거울에 비칠 캐릭터 바꾸기",
   "label": "캐릭터 화면"
  },
  {
@@ -287,6 +287,11 @@
  {
   "click": "저장하기",
   "label": "저장 후"
+ },
+ {
+  "click": "홈",
+  "exact": true,
+  "shot": false
  },
  {
   "pw": "return await page.evaluate(()=>[...document.images].map(i=>i.src.split('/').pop()).join(' '))",

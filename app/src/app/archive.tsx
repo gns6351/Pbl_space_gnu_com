@@ -6,8 +6,8 @@ import { useProfile } from '@/state/profile';
 import { closeScreen } from '@/state/navigation';
 import { useStartGame } from '@/state/use-start-game';
 import { C, glow } from '@/theme/colors';
-import { CRAYON, HAND } from '@/theme/fonts';
-import { CrayonFrame, plain } from '@/components/crayon';
+import { HAND } from '@/theme/fonts';
+import { Title } from '@/components/text';
 import { confirm, notify } from '@/components/notify';
 
 function formatDate(iso: string) {
@@ -31,9 +31,7 @@ export default function ArchiveScreen() {
       onAction={closeScreen}
       glowAt="50% 10%"
       footer={<PrimaryButton label="새 상담 시작하기" onPress={start} />}>
-      <View style={{ gap: 6 }}>
-        <Text style={styles.title}>거울이 돌려준 말들</Text>
-      </View>
+      <Title>거울이 돌려준 말들</Title>
       {cards.length === 0 ? (
         <View style={{ paddingVertical: 40, gap: 8 }}>
           <Text style={[styles.body, { textAlign: 'center' }]}>아직 보관한 카드가 없어요.</Text>
@@ -42,23 +40,21 @@ export default function ArchiveScreen() {
           ) : null}
         </View>
       ) : (
-        cards.map((c, i) => (
-          <View key={c.id} style={[styles.card, i === 0 && styles.cardLatest, CRAYON && plain]}>
-            {CRAYON ? <CrayonFrame fill={i === 0 ? '#E3F0FC' : 'rgba(255,255,255,0.06)'} stroke={i === 0 ? '#3E5366' : C.border} radius={20} seed={i + 1} grainOpacity={i === 0 ? 0.07 : 0.03} /> : null}
-            <View style={styles.meta}>
-              <Text style={[styles.metaText, i === 0 && { color: '#3E5366' }]}>{formatDate(c.createdAt)}</Text>
-              {c.decision ? <Text style={[styles.metaText, i === 0 && { color: '#3E5366' }]}>{c.decision}</Text> : null}
-            </View>
-            <Text style={[styles.text, i === 0 && { color: C.onGlass }]}>{c.text}</Text>
-            {c.advice ? (
-              <Text style={[styles.worry, i === 0 && { color: '#3E5366' }]}>손님에게 한 말: {c.advice}</Text>
-            ) : null}
-            <Text style={[styles.worry, i === 0 && { color: '#3E5366' }]} numberOfLines={1}>
+        // 모아 두는 기념 카드: 노란 달빛 카드에 돌려받은 말을 손글씨로
+        cards.map((c) => (
+          <View key={c.id} style={styles.card}>
+            <Text style={styles.text}>{c.text}</Text>
+            {c.advice ? <Text style={styles.worry}>손님에게 한 말: {c.advice}</Text> : null}
+            <Text style={styles.worry} numberOfLines={1}>
               처음 걱정: {c.worry}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="이 카드 삭제" onPress={() => remove(c.id)} style={styles.delete}>
-              <Text style={{ fontSize: 14, color: i === 0 ? '#8A3A2C' : C.danger }}>삭제</Text>
-            </Pressable>
+            <View style={styles.meta}>
+              {c.decision ? <Text style={styles.chip}>{c.decision}</Text> : null}
+              <Text style={styles.metaText}>{formatDate(c.createdAt)}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="이 카드 삭제" onPress={() => remove(c.id)} style={styles.delete} hitSlop={6}>
+                <Text style={styles.deleteText}>삭제</Text>
+              </Pressable>
+            </View>
           </View>
         ))
       )}
@@ -68,14 +64,14 @@ export default function ArchiveScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 25, fontFamily: HAND, fontWeight: 'normal', color: C.text },
   body: { fontSize: 14, lineHeight: 22, color: C.muted },
-  note: { fontSize: 14, lineHeight: 21, color: C.sub, textAlign: 'center', paddingTop: 4 },
-  card: { padding: 18, borderRadius: 20, borderWidth: 1, borderColor: C.border, backgroundColor: 'rgba(255,255,255,0.06)', gap: 8 },
-  cardLatest: { borderWidth: 0, backgroundColor: '#E3F0FC', backgroundImage: 'linear-gradient(160deg, #F6FBFF 0%, #D6E8F8 100%)', boxShadow: glow.soft },
-  meta: { flexDirection: 'row', justifyContent: 'space-between' },
-  metaText: { fontSize: 14, color: C.muted },
-  text: { fontSize: 16, lineHeight: 26, fontWeight: '500', color: C.text },
-  worry: { fontSize: 14, color: C.sub },
-  delete: { alignSelf: 'flex-end', minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
+  note: { fontSize: 13, lineHeight: 19, color: C.sub, textAlign: 'center', paddingTop: 4 },
+  card: { paddingVertical: 16, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#F8EFCB', backgroundImage: 'radial-gradient(ellipse 90% 90% at 50% 40%, #FFF8DA 0%, #F3E6B5 100%)', boxShadow: glow.warm, gap: 6 },
+  text: { fontSize: 20, lineHeight: 27, fontFamily: HAND, color: '#3A3355' },
+  worry: { fontSize: 13, lineHeight: 19, color: '#6E6590' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  chip: { fontSize: 12, color: '#5A4F80', backgroundColor: 'rgba(58,51,85,0.1)', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, overflow: 'hidden' },
+  metaText: { fontSize: 12, color: '#8A80A8' },
+  delete: { marginLeft: 'auto', minHeight: 36, paddingHorizontal: 8, justifyContent: 'center' },
+  deleteText: { fontSize: 13, color: '#A0475E' },
 });

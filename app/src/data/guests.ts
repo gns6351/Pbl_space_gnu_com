@@ -24,10 +24,6 @@ const images: Record<string, Record<Expression, ImageSourcePropType>> = {
   guest_06: { worried: require('../../assets/guests/guest_06_worried.png'), relieved: require('../../assets/guests/guest_06_relieved.png') },
   guest_07: { worried: require('../../assets/guests/guest_07_worried.png'), relieved: require('../../assets/guests/guest_07_relieved.png') },
   guest_08: { worried: require('../../assets/guests/guest_08_worried.png'), relieved: require('../../assets/guests/guest_08_relieved.png') },
-  guest_09: { worried: require('../../assets/guests/guest_09_worried.png'), relieved: require('../../assets/guests/guest_09_relieved.png') },
-  guest_10: { worried: require('../../assets/guests/guest_10_worried.png'), relieved: require('../../assets/guests/guest_10_relieved.png') },
-  guest_11: { worried: require('../../assets/guests/guest_11_worried.png'), relieved: require('../../assets/guests/guest_11_relieved.png') },
-  guest_12: { worried: require('../../assets/guests/guest_12_worried.png'), relieved: require('../../assets/guests/guest_12_relieved.png') },
 };
 
 export function guestImage(id: string, expression: Expression = 'worried') {

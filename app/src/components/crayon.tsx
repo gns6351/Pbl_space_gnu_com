@@ -7,7 +7,7 @@ const grain = require('../../assets/textures/grain.png');
 const grainLight = require('../../assets/textures/grain-light.png');
 
 // 어두운 화면에서 손그림 선이 묻히지 않는 밝은 선 색
-export const crayonLine = '#8C97A3';
+export const crayonLine = 'rgba(191,200,255,0.55)';
 
 type Props = {
   /** 안쪽 칠 색. 없으면 투명 */

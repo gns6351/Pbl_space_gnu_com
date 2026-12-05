@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
+import { CrayonFrame, plain } from '@/components/crayon';
 import { C } from '@/theme/colors';
 import { CRAYON, HAND } from '@/theme/fonts';
 
@@ -45,8 +45,8 @@ export function Waiting({ text }: { text: string }) {
 export function TypingBubble() {
   return (
     <View style={[styles.bubble, CRAYON && plain]} accessibilityLabel="손님이 대답하는 중" accessibilityLiveRegion="polite">
-      {CRAYON ? <CrayonFrame fill="#262D35" stroke={crayonLine} strokeWidth={1.7} radius={18} seed={42} grainOpacity={0.1} grainTone="light" /> : null}
-      <Dots />
+      {CRAYON ? <CrayonFrame fill="rgba(242,242,255,0.94)" radius={18} seed={42} grainOpacity={0} /> : null}
+      <Dots color="#7F86C4" />
     </View>
   );
 }
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 18,
     borderTopLeftRadius: 4,
-    backgroundColor: '#262D35',
+    backgroundColor: 'rgba(242,242,255,0.94)',
     borderWidth: 1,
     borderColor: C.border,
   },

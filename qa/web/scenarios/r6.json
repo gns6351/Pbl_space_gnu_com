@@ -253,7 +253,7 @@
   "max": 3000
  },
  {
-  "click": "닫기",
+  "click": "홈",
   "exact": true,
   "label": "홈",
   "max": 300

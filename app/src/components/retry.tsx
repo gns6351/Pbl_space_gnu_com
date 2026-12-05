@@ -19,7 +19,7 @@ type Props = {
 export function RetryCard({ title, message, onRetry, retryLabel = '다시 시도하기', onQuit, quitLabel = '처음으로' }: Props) {
   return (
     <View style={[styles.card, CRAYON && plain]} accessibilityRole="alert">
-      {CRAYON ? <CrayonFrame fill="rgba(242,169,156,0.07)" stroke={C.danger} strokeWidth={1.6} radius={16} seed={17} grainOpacity={0.06} grainTone="light" /> : null}
+      {CRAYON ? <CrayonFrame fill="rgba(244,184,200,0.10)" stroke={C.danger} strokeWidth={1.6} radius={18} seed={17} grainOpacity={0} /> : null}
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.message}>{message}</Text>
       <View style={{ gap: 8, marginTop: 6 }}>
@@ -31,7 +31,7 @@ export function RetryCard({ title, message, onRetry, retryLabel = '다시 시도
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: C.danger, backgroundColor: 'rgba(242,169,156,0.07)', gap: 4 },
+  card: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: C.danger, backgroundColor: 'rgba(244,184,200,0.10)', gap: 4 },
   title: { fontSize: 20, fontFamily: HAND, color: C.text },
   message: { fontSize: 14, lineHeight: 21, color: C.muted },
 });
