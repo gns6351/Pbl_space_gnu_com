@@ -97,7 +97,7 @@ export default function ClosingScreen() {
       </View>
       {hasCard ? (
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showOriginal }} onPress={() => setShowOriginal(!showOriginal)} style={styles.chip}>
+          <Pressable accessibilityRole="button" aria-expanded={showOriginal} onPress={() => setShowOriginal(!showOriginal)} style={styles.chip}>
             <Text style={styles.chipText}>손님에게 한 말 · 원문 {showOriginal ? '▴' : '▾'}</Text>
           </Pressable>
           {showOriginal ? (

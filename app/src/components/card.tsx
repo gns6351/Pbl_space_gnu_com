@@ -30,7 +30,7 @@ export function Card({ children, on, onPress, role = 'button', label, style, see
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={role === 'radio' ? { selected: !!on } : undefined}
+      aria-checked={role === 'radio' ? !!on : undefined}
       onPress={onPress}
       style={({ pressed }) => [...s, pressed && { opacity: 0.85 }]}>
       {body}

@@ -12,7 +12,7 @@ import { Lead, Title } from '@/components/text';
 import { notify } from '@/components/notify';
 import { closeScreen } from '@/state/navigation';
 
-// 00 내 캐릭터 고르기 (FR-13). 처음 실행 때 나오고, 첫 화면에서 다시 바꿀 수 있다.
+// 00 내 캐릭터 고르기 (FR-13). 처음 실행 때 나오고, 설정 → 내 캐릭터에서 다시 바꿀 수 있다.
 export default function CharacterScreen() {
   const { playerId, setPlayer } = useProfile();
   const [picked, setPicked] = useState(playerId ?? players[0].id);
@@ -48,7 +48,7 @@ export default function CharacterScreen() {
               key={p.id}
               accessibilityRole="button"
               accessibilityLabel={`캐릭터 ${i + 1}`}
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => setPicked(p.id)}
               style={[styles.cell, on && styles.cellOn]}>
               {/* 얼굴이 잘 보이게 위쪽을 기준으로 동그랗게 자른다 */}

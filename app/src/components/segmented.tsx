@@ -14,7 +14,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
           <Pressable
             key={o.key}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => onChange(o.key)}
             style={[styles.tab, on && styles.tabOn]}>
             <Text style={[styles.label, on && styles.labelOn]}>{o.label}</Text>

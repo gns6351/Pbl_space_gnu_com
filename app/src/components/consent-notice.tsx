@@ -29,7 +29,7 @@ export function Check({ checked, onToggle, label }: { checked: boolean; onToggle
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       onPress={onToggle}
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={[styles.box, checked && styles.boxOn, CRAYON && plain]}>

@@ -96,7 +96,7 @@ export default function MirrorCompareScreen() {
       <Title>이 말을 나에게{'\n'}어떻게 할까요?</Title>
       {/* 지난 대화(처음 걱정·손님에게 한 말)는 접어 두고, 필요할 때 펼쳐 본다 */}
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPast }} onPress={() => setShowPast(!showPast)} style={styles.chip}>
+        <Pressable accessibilityRole="button" aria-expanded={showPast} onPress={() => setShowPast(!showPast)} style={styles.chip}>
           <Text style={styles.chipText}>지난 대화 보기 {showPast ? '▴' : '▾'}</Text>
         </Pressable>
         {showPast ? (

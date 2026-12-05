@@ -6,9 +6,12 @@ import { C } from '@/theme/colors';
 
 // 홈·설정 화면 아래의 탭 바. 상담 중에는 나오지 않는다 (탭을 잘못 눌러 판이 끊기지 않게).
 export function TabBar({ current }: { current: 'home' | 'settings' }) {
+  // 설정은 홈 위에 쌓는다: 설정에서 뒤로 가기(Android 뒤로 버튼·웹 뒤로 가기)를 누르면 앱이 닫히지 않고 홈으로 돌아온다
   const go = (to: 'home' | 'settings') => {
     if (to === current) return;
-    router.replace(to === 'home' ? '/' : '/settings');
+    if (to === 'settings') router.push('/settings');
+    else if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
   return (
     <View style={styles.bar} accessibilityRole="tablist">
@@ -31,7 +34,7 @@ export function TabBar({ current }: { current: 'home' | 'settings' }) {
 function Tab({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon: (color: string) => React.ReactNode }) {
   const color = on ? C.ice : C.sub;
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={styles.tab}>
+    <Pressable accessibilityRole="tab" aria-selected={on} onPress={onPress} style={styles.tab}>
       <Svg width={24} height={24} viewBox="0 0 24 24">{icon(color)}</Svg>
       <Text style={[styles.label, { color }]}>{label}</Text>
     </Pressable>

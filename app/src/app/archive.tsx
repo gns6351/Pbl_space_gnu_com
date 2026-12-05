@@ -96,7 +96,7 @@ export default function ArchiveScreen() {
 
 function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: boolean }) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
+    <Pressable accessibilityRole="tab" aria-selected={on} onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
       {icon ? <BookmarkIcon on size={12} color={on ? C.onGlass : C.muted} /> : null}
       <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
     </Pressable>
@@ -117,7 +117,7 @@ function Postcard({ card, index, selected, onOpen, onBookmark }: { card: Card; i
   const h = hash(card.id);
   return (
     <View style={[styles.postWrap, { transform: [{ rotate: `${TILT[index % TILT.length]}deg` }] }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="카드 열기" onPress={onOpen} style={[styles.post, selected && styles.postOn]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`카드 열기: ${card.text}`} onPress={onOpen} style={[styles.post, selected && styles.postOn]}>
         {/* 배경은 패딩 없는 틀에 넣어 엽서를 꽉 채운다 (iOS는 패딩 안쪽 기준으로 100%를 계산한다) */}
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Image source={POSTCARDS[h % POSTCARDS.length]} style={styles.postBg} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -132,7 +132,7 @@ function Postcard({ card, index, selected, onOpen, onBookmark }: { card: Card; i
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={card.bookmarked ? '북마크 해제' : '북마크'}
-        accessibilityState={{ selected: !!card.bookmarked }}
+        aria-selected={!!card.bookmarked}
         onPress={onBookmark}
         hitSlop={8}
         style={styles.bookmark}>
@@ -154,7 +154,7 @@ function Detail({ card, onClose, onDelete, onBookmark }: { card: Card; onClose: 
         <View style={styles.sheetHead}>
           <Text style={styles.sheetDate}>{formatDate(card.createdAt)}</Text>
           {card.decision ? <Text style={styles.label}>{card.decision}</Text> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={card.bookmarked ? '북마크 해제' : '북마크'} onPress={onBookmark} hitSlop={8} style={{ marginLeft: 'auto' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={card.bookmarked ? '북마크 해제' : '북마크'} aria-selected={!!card.bookmarked} onPress={onBookmark} hitSlop={8} style={{ marginLeft: 'auto' }}>
             <BookmarkIcon on={!!card.bookmarked} size={20} />
           </Pressable>
         </View>
