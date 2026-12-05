@@ -35,7 +35,7 @@ export function createGameRouter({ settings, llm }) {
     const safety = createGameSafety(content.rules, content.game.banned_words);
     const L = content.game.limits;
     // 상담 중 상한은 거울 장면용 호출을 남겨 둔 값, 거울 장면은 판당 전체 상한까지 (NFR-08)
-    return { content, prompts, safety, ai, store, cap: L.calls_per_game - (L.mirror_reserve || 0), capMirror: L.calls_per_game, examples: content.examples, checkRules: content.game.check };
+    return { content, prompts, safety, ai, store, cap: L.calls_per_game - (L.mirror_reserve || 0), capMirror: L.calls_per_game, examples: content.examples, guestNames: content.guestNames, checkRules: content.game.check };
   }
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
   const requestIdOf = (req) => {

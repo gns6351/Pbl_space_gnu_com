@@ -11,7 +11,10 @@ try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env가 없으�
 
 const env = process.env;
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
-const DEFAULT_MODEL = 'gemini-3.6-flash'; // 2026-12-04 비교로 정함(docs/requirements.md "모델 선정")
+// 2026-12-04 비교로 정함(docs/requirements.md "모델 선정"). .env.example과 같은 값
+const DEFAULT_MODEL = 'gemini-3.6-flash';
+const DEFAULT_CHECK_MODEL = 'gemini-3.1-pro-preview';
+const DEFAULT_SIM_MODEL = 'gemini-3.5-flash-lite';
 
 export function loadSettings(overrides = {}) {
   const s = {
@@ -24,16 +27,16 @@ export function loadSettings(overrides = {}) {
     // 게임 모델: 손님 생성·손님 턴·조언 판정·자기 지향 변환·위험 판정
     gameModel: env.GAME_MODEL || DEFAULT_MODEL,
     // 변환 점검 모델. 변환한 모델과 다른 모델을 권장(자기 출력을 관대하게 볼 수 있음)
-    gameCheckModel: env.GAME_CHECK_MODEL || env.GAME_MODEL || DEFAULT_MODEL,
+    gameCheckModel: env.GAME_CHECK_MODEL || DEFAULT_CHECK_MODEL,
     // 테스트 도구(npm run sim)의 가상 플레이어 모델. 손님 모델과 다른 모델을 권장
-    simModel: env.SIM_MODEL || env.GAME_MODEL || DEFAULT_MODEL,
+    simModel: env.SIM_MODEL || DEFAULT_SIM_MODEL,
     // 추론 강도: low / medium / high. 모델이 지원하지 않으면 빼고 보낸다
     thinking: env.GEMINI_THINKING_LEVEL ?? 'low',
     // AI 호출 1회 시간 제한(ms). NFR-01: 일반 턴 p95 10초
     gameTimeoutMs: Number(env.GAME_TIMEOUT_MS || 9000),
     // 거울 장면(변환·점검, 최대 4회) 호출 1회 시간 제한(ms). 4회 × 5초 = 20초 (NFR-01)
     gameMirrorTimeoutMs: Number(env.GAME_MIRROR_TIMEOUT_MS || 5000),
-    gamePromptVersion: env.GAME_PROMPT_VERSION || 'v2',
+    gamePromptVersion: env.GAME_PROMPT_VERSION || 'v3',
     llmModeEnv: oneOf(env.LLM_MODE, ['live', 'mock'], ''),
     ...overrides,
   };

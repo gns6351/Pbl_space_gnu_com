@@ -854,3 +854,28 @@ test('FR-10: 공백 뺀 문장에서 앞말과 붙어 생기는 위험 규칙 �
     assert.ok(s.risk(text).length > 0, text);
   }
 });
+test('FR-03: 손님 이름은 서버가 이름 후보에서 골라 프롬프트(guest v3)에 넣고, 다시 맞이하면 이전 이름을 뺀다', async () => {
+  const names = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'guests', 'names.json'), 'utf8')).names;
+  const asked = [];
+  const gem = { models: { async generateContent(req) {
+    const isGuest = /손님을 만드는 도구/.test(req.contents);
+    const name = isGuest ? (/손님 이름\(name\)은 (\S+?)\./.exec(req.contents) || [])[1] : null;
+    if (isGuest) asked.push(name);
+    const out = isGuest
+      ? { name, age: '20살', role: '학생', background: '배경', situation: '상황', core_conflict: '갈등', automatic_thought: '생각', opening: '첫 대사', choices: [{ text: 'a', attitude: 'empathy' }, { text: 'b', attitude: 'specify' }, { text: 'c', attitude: 'explore' }] }
+      : { risk: false };
+    return { text: JSON.stringify(out), usageMetadata: { totalTokenCount: 1 } };
+  } } };
+  const t = await boot({ llmModeEnv: 'live', apiKey: 'k', gamePromptVersion: 'v3' }, { geminiClient: gem });
+  try {
+    for (let i = 0; i < 5; i += 1) {
+      const g = await newGame(t, { start: false });
+      const first = g.view.guest.name;
+      assert.ok(names.includes(first), `후보 이름: ${first}`);
+      const r = await t.post(`/api/game/sessions/${g.id}/guest/reroll`, { requestId: rid() });
+      assert.ok(names.includes(r.body.guest.name));
+      assert.notEqual(r.body.guest.name, first, '다시 맞이하면 다른 이름');
+    }
+    assert.equal(asked.length, 10);
+  } finally { await t.close(); }
+});

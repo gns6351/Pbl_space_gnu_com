@@ -10,7 +10,10 @@ export function loadGameContent(contentDir) {
   const game = readJson(path.join(dir, 'game.json'));
   const examples = readJson(path.join(dir, 'guests', 'examples.json')).guests;
   const rules = readJson(path.join(dir, 'safety', 'rules.json'));
-  return { game, examples, rules, hash: sha(JSON.stringify([game, examples, rules])) };
+  // 손님 이름 후보(없으면 모델이 정한다). 모델이 같은 이름만 내는 쏠림을 막는다
+  const namesFile = path.join(dir, 'guests', 'names.json');
+  const guestNames = fs.existsSync(namesFile) ? readJson(namesFile).names || [] : [];
+  return { game, examples, rules, guestNames, hash: sha(JSON.stringify([game, examples, rules, guestNames])) };
 }
 
 // 동의 문구의 {retention_days}·{memory_ttl} 자리를 실제 설정 값으로 채운다 (FR-01: 안내와 실제 보관 기간이 어긋나지 않게)

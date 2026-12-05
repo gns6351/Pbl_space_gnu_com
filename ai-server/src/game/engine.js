@@ -45,14 +45,17 @@ export function createGameAi({ llm, settings, log }) {
   }
 
   // 손님 생성: 형식 검사 실패·AI 오류면 1회 재시도, 또 실패하면 예시 손님 (FR-03)
-  async function makeGuest(session, { prompts, safety, cap, examples }, worry, exampleId, previous = null) {
+  async function makeGuest(session, { prompts, safety, cap, examples, guestNames = [] }, worry, exampleId, previous = null) {
     const ask = asker(session, cap);
+    // 이름은 서버가 후보에서 고른다(모델이 고르면 몇 개 이름에 쏠림). 다시 맞이하기는 이전 손님 이름을 뺀다
+    const pool = guestNames.filter((n) => n !== previous?.name);
+    const name = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '걱정과 상관없는 흔한 한국 이름으로 정한다';
     const judge = makeJudgeGuest(safety);
     const errors = [];
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       // 다시 만들기면 이전 손님과 이름·배경이 달라야 한다
       const avoid = previous ? `이전에 만든 손님(이름 ${previous.name}, ${previous.role})과 이름·나이·배경이 다른 새 손님을 만든다.` : '(없음)';
-      const r = await ask('g_guest', prompts.guest, { worry, avoid }, { attempt, judge, mockInput: { worry, attempt, previous: previous?.name || null } });
+      const r = await ask('g_guest', prompts.guest, { worry, avoid, name }, { attempt, judge, mockInput: { worry, attempt, previous: previous?.name || null } });
       if (!r.error && previous && r.card.name === previous.name) { errors.push('SAME_GUEST'); continue; }
       if (!r.error) return { source: 'ai', card: r.card, choices: r.choices, attempts: attempt, errors };
       errors.push(r.error);
