@@ -1,15 +1,10 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { CrayonFrame, crayonLine } from '@/components/crayon';
-import { C, glow } from '@/theme/colors';
-import { CRAYON, HAND } from '@/theme/fonts';
+import { C, glow, primaryGradient } from '@/theme/colors';
 
 type Props = { label: string; onPress?: () => void; disabled?: boolean; tone?: 'default' | 'danger' };
 
-// 버튼 글자로 시드를 만들어, 같은 화면의 버튼들이 서로 다른 손그림 선을 갖게 한다
-const seedOf = (s: string) => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 997;
-
-// 거울빛 주요 버튼
+// 다음 단계로 넘어가는 주요 버튼. 매끈한 라벤더 그라데이션 (크레파스 결 없음)
 export function PrimaryButton({ label, onPress, disabled }: Props) {
   return (
     <Pressable
@@ -17,25 +12,31 @@ export function PrimaryButton({ label, onPress, disabled }: Props) {
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [CRAYON ? styles.primaryCrayon : styles.primary, disabled && styles.disabled, pressed && { opacity: 0.85 }]}>
-      {CRAYON ? <CrayonFrame fill={C.glass} stroke={C.onGlass} strokeWidth={1.4} radius={28} seed={seedOf(label)} grainOpacity={0.07} /> : null}
-      <Text style={[styles.primaryText, CRAYON && styles.hand]}>{label}</Text>
+      style={({ pressed }) => [styles.primary, disabled && styles.disabled, pressed && { opacity: 0.85 }]}>
+      <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );
 }
 
-// 테두리만 있는 보조 버튼
+// 보조 버튼. 테두리 없이 옅은 라벤더 칠로 구분한다
 export function SecondaryButton({ label, onPress, disabled, tone = 'default' }: Props) {
-  const color = tone === 'danger' ? C.danger : C.text;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [CRAYON ? styles.secondaryCrayon : styles.secondary, disabled && styles.disabled, pressed && { opacity: 0.7 }]}>
-      {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={tone === 'danger' ? C.danger : crayonLine} strokeWidth={1.8} radius={24} seed={seedOf(label)} grainOpacity={0.08} grainTone="light" /> : null}
-      <Text style={[styles.secondaryText, { color }, CRAYON && styles.handSmall]}>{label}</Text>
+      style={({ pressed }) => [styles.secondary, disabled && styles.disabled, pressed && { opacity: 0.7 }]}>
+      <Text style={[styles.secondaryText, tone === 'danger' && { color: C.danger }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// 밑줄 글자 버튼 (다른 손님 맞이하기, 기록 삭제처럼 덜 중요한 동작)
+export function TextButton({ label, onPress, disabled, tone = 'default' }: Props) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.text, disabled && styles.disabled]} hitSlop={4}>
+      <Text style={[styles.textLabel, tone === 'danger' && { color: C.danger }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -44,32 +45,23 @@ const styles = StyleSheet.create({
   primary: {
     height: 56,
     borderRadius: 28,
-    backgroundColor: C.glass,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: glow.soft,
-  },
-  primaryCrayon: {
-    height: 56,
-    borderRadius: 28,
+    backgroundColor: C.glass, // 그라데이션을 못 그리는 환경용
+    backgroundImage: primaryGradient,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: glow.soft,
   },
   primaryText: { fontSize: 16, fontWeight: '700', color: C.onGlass },
   secondary: {
-    minHeight: 48,
+    minHeight: 50,
     paddingHorizontal: 12,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: C.borderStrong,
+    borderRadius: 25,
+    backgroundColor: C.panel,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryCrayon: { minHeight: 48, paddingHorizontal: 12, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { fontSize: 14, color: C.text },
-  // 손글씨 글꼴은 fontWeight 대신 글꼴 이름으로 굵기를 고른다
-  hand: { fontFamily: HAND, fontWeight: 'normal', fontSize: 19 },
-  handSmall: { fontFamily: HAND, fontWeight: 'normal', fontSize: 17 },
+  secondaryText: { fontSize: 15, fontWeight: '600', color: C.text },
+  text: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  textLabel: { fontSize: 14, color: C.ice, textDecorationLine: 'underline' },
   disabled: { opacity: 0.4, boxShadow: 'none' },
 });

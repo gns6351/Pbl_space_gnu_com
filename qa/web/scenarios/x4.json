@@ -4,20 +4,20 @@
   "shot": false
  },
  {
-  "pw": "await page.getByRole('button',{name:'설정'}).dblclick(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
+  "pw": "await page.getByRole('tab',{name:'설정'}).dblclick(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
   "shot": false
  },
  {
-  "pw": "await page.getByRole('button',{name:'닫기'}).click(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
+  "pw": "await page.getByRole('tab',{name:'홈'}).click(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
   "shot": false
  },
  {
-  "pw": "return {url: page.url().replace('http://localhost:8081',''), close: await page.getByRole('button',{name:'닫기'}).count()}",
-  "label": "두 번 눌러도 화면은 하나(닫기 한 번에 홈)",
+  "pw": "return {url: page.url().replace('http://localhost:8081',''), settings: await page.getByText('거울에 비칠 캐릭터 바꾸기').count()}",
+  "label": "설정 탭을 두 번 눌러도 화면은 하나(홈 탭 한 번에 홈)",
   "shot": false
  },
  {
-  "pw": "await page.getByRole('button',{name:'내 캐릭터 바꾸기'}).dblclick(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
+  "pw": "await page.getByRole('tab',{name:'설정'}).click(); await page.waitForTimeout(800); await page.getByRole('button',{name:'거울에 비칠 캐릭터 바꾸기'}).dblclick(); await page.waitForTimeout(800); return page.url().replace('http://localhost:8081','')",
   "shot": false
  },
  {
@@ -25,8 +25,13 @@
   "shot": false
  },
  {
-  "pw": "return {url: page.url().replace('http://localhost:8081',''), close: await page.getByRole('button',{name:'닫기'}).count()}",
-  "label": "두 번 눌러도 화면은 하나(닫기 한 번에 홈)",
+  "pw": "return {url: page.url().replace('http://localhost:8081',''), save: await page.getByRole('button',{name:'저장하기'}).count()}",
+  "label": "캐릭터 바꾸기를 두 번 눌러도 화면은 하나(저장 한 번에 설정)",
+  "shot": false
+ },
+ {
+  "click": "홈",
+  "exact": true,
   "shot": false
  },
  {

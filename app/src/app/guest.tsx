@@ -1,9 +1,10 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage, game, isSessionGone, newRequestId } from '@/api/game';
-import { PrimaryButton } from '@/components/buttons';
+import { PrimaryButton, TextButton } from '@/components/buttons';
+import { Title } from '@/components/text';
 import { GuestCard } from '@/components/guest-card';
 import { Mirror } from '@/components/mirror';
 import { Screen } from '@/components/screen';
@@ -87,12 +88,9 @@ export default function GuestScreen() {
           </>
         )
       }>
+      <Title>손님이 찾아왔어요</Title>
       <View style={{ alignItems: 'center' }}>
-        <Mirror width={236} height={316} style={{ justifyContent: 'flex-end' }}>
-          {s.guestId && busy !== 'reroll' ? (
-            <Image source={guestImage(s.guestId, 'worried')} style={styles.guest} resizeMode="contain" />
-          ) : null}
-        </Mirror>
+        <Mirror width={270} reflection={s.guestId && busy !== 'reroll' ? guestImage(s.guestId, 'worried') : undefined} />
       </View>
 
       {busy === 'reroll' ? (
@@ -102,17 +100,12 @@ export default function GuestScreen() {
       )}
 
       {s.game.canReroll ? (
-        <Pressable accessibilityRole="button" disabled={busy !== null} onPress={reroll} style={styles.regen}>
-          <Text style={styles.regenText}>다른 손님 맞이하기 (1회)</Text>
-        </Pressable>
+        <TextButton label="다른 손님 맞이하기 (1회)" disabled={busy !== null} onPress={reroll} />
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  guest: { width: '100%', height: '92%' },
-  regen: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  regenText: { fontSize: 14, color: C.ice },
   error: { fontSize: 14, lineHeight: 21, color: C.danger, textAlign: 'center'},
 });

@@ -9,10 +9,8 @@ import { Screen } from '@/components/screen';
 import { playerImage } from '@/data/players';
 import { useProfile } from '@/state/profile';
 import { C } from '@/theme/colors';
-import { CrayonFrame, plain } from '@/components/crayon';
-import { CRAYON } from '@/theme/fonts';
+import { Title } from '@/components/text';
 import { confirm as ask, notify } from '@/components/notify';
-import { closeScreen } from '@/state/navigation';
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -54,16 +52,19 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen step="" action="닫기" onAction={closeScreen} glowAt="50% -20%">
-      <ServerSection />
+    <Screen step="" action={null} tab="settings" glowAt="50% -20%">
+      <Title style={{ textAlign: 'left' }}>설정</Title>
 
-      {/* 내 캐릭터 */}
+      {/* 내 캐릭터: 캐릭터는 여기서만 바꾼다 */}
       <Section title="내 캐릭터">
         <Pressable accessibilityRole="button" onPress={() => router.push('/character')} style={styles.row}>
           <View style={styles.avatar}>
-            <Image source={playerImage(playerId)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            <Image source={playerImage(playerId)} style={styles.avatarImage} resizeMode="cover" />
           </View>
-          <Text style={[styles.rowText, { flex: 1 }]}>거울에 비칠 캐릭터 바꾸기</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.rowText}>거울에 비칠 캐릭터 바꾸기</Text>
+            <Text style={styles.small}>거울 장면마다 이 캐릭터가 비춰요.</Text>
+          </View>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
       </Section>
@@ -83,13 +84,12 @@ export default function SettingsScreen() {
                 onValueChange={(value) => setSaveCards(value).catch(() => notify('저장 설정을 바꾸지 못했어요', '다시 시도해 주세요.'))}
                 accessibilityLabel="돌려받은 문장 카드 저장"
                 trackColor={{ false: C.borderStrong, true: C.ice }}
-                thumbColor={C.text}
+                thumbColor="#FFFFFF"
               />
             </View>
             <ConsentNotice />
             {confirm === 'withdraw' ? (
-              <View style={[styles.confirm, CRAYON && plain]}>
-                {CRAYON ? <CrayonFrame fill={C.panel} stroke={C.borderStrong} radius={14} seed={6} grainOpacity={0} /> : null}
+              <View style={styles.confirm}>
                 <Text style={styles.body}>동의를 철회하면 다음 상담을 시작할 때 다시 동의를 물어요. 보관한 카드는 그대로 남아요.</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <View style={{ flex: 1 }}><SecondaryButton label="취소" onPress={() => setConfirm(null)} /></View>
@@ -118,6 +118,8 @@ export default function SettingsScreen() {
           <SecondaryButton key={record.id} label={new Date(record.createdAt).toLocaleString() + ' 상담 삭제'} disabled={working} onPress={() => serverRecords(record.id)} />
         ))}
       </Section>
+
+      <ServerSection />
     </Screen>
   );
 }
@@ -203,24 +205,26 @@ function ServerSection() {
   );
 }
 
+// 설정 묶음: 작은 제목 + 옅은 칠의 둥근 상자
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View style={styles.section}>
+    <View style={{ gap: 8 }}>
       <Text style={styles.sectionTitle}>{title}</Text>
-      {children}
+      <View style={styles.section}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: C.line },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: C.ice },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  section: { gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.panel },
+  sectionTitle: { fontSize: 13, fontWeight: '600', color: C.muted, paddingHorizontal: 4 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowText: { fontSize: 15, color: C.text },
-  chevron: { fontSize: 22, color: C.sub },
-  avatar: { width: 40, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#F2F8FF', backgroundColor: '#DCEBF8', overflow: 'hidden' },
+  chevron: { fontSize: 22, color: C.ice },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#DCE1FF', overflow: 'hidden' },
+  avatarImage: { width: '100%', height: '125%' },
   body: { fontSize: 14, lineHeight: 22, color: C.muted },
   small: { fontSize: 14, lineHeight: 20, color: C.sub },
-  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.panel, color: C.text, fontSize: 15 },
-  confirm: { gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.panel },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, backgroundColor: 'rgba(20,22,40,0.3)', color: C.text, fontSize: 15 },
+  confirm: { gap: 10, padding: 14, borderRadius: 16, backgroundColor: 'rgba(20,22,40,0.3)' },
 });

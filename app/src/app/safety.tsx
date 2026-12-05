@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SecondaryButton } from '@/components/buttons';
+import { PrimaryButton } from '@/components/buttons';
 import { Screen } from '@/components/screen';
 import { useSession } from '@/state/session';
 import { C } from '@/theme/colors';
-import { CRAYON, HAND } from '@/theme/fonts';
-import { CrayonFrame, plain } from '@/components/crayon';
+import { Lead, Title } from '@/components/text';
+import Svg, { Path } from 'react-native-svg';
 
 // 위험 발화 안내 (FR-10). 거울 연출 없이 연락처만 또렷하게. 이 세션의 역할극은 다시 이어지지 않는다.
 export default function SafetyScreen() {
@@ -31,45 +31,46 @@ export default function SafetyScreen() {
   });
 
   return (
-    <Screen step="안내" action="닫기" onAction={home} glowAt="50% -20%" footer={<SecondaryButton label="처음 화면으로" onPress={home} />}>
-      <View style={{ gap: 10, paddingTop: 12 }}>
-        <Text style={styles.title}>{help?.title ?? '잠시 상담을 멈출게요'}</Text>
-        <Text style={styles.body}>
+    <Screen step="안내" action="닫기" onAction={home} glowAt="50% -20%" footer={<PrimaryButton label="처음 화면으로" onPress={home} />}>
+      <View style={{ gap: 8, paddingTop: 8 }}>
+        <Title>{help?.title ?? '잠시 상담을 멈출게요'}</Title>
+        <Lead style={{ fontSize: 15, lineHeight: 23 }}>
           {help?.lines[0] ?? '힘든 마음이 느껴져요. 혼자 견디지 않아도 괜찮아요.'} 이야기를 들어 줄 수 있는 곳에 연락해 보세요.
-        </Text>
+        </Lead>
       </View>
-      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('tel:109')} style={[styles.primaryLine, CRAYON && plain]}>
-        {CRAYON ? <CrayonFrame fill={C.glass} stroke={C.onGlass} radius={16} seed={2} grainOpacity={0.06} /> : null}
-        <Text style={{ fontSize: 16, fontWeight: '700', color: C.onGlass }}>자살예방상담전화 109</Text>
-        <Text style={{ fontSize: 14, color: '#3E5366' }}>24시간 상담</Text>
-      </Pressable>
-      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('tel:15770199')} style={[styles.line, CRAYON && plain]}>
-        {CRAYON ? <CrayonFrame fill={undefined} stroke={C.borderStrong} radius={16} seed={4} grainOpacity={0} /> : null}
-        <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>정신건강위기상담전화 1577-0199</Text>
-        <Text style={{ fontSize: 14, color: C.muted }}>24시간 상담</Text>
-      </Pressable>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[
-          { no: '112', label: '경찰' },
-          { no: '119', label: '구급' },
-        ].map((e) => (
-          <Pressable key={e.no} accessibilityRole="link" onPress={() => Linking.openURL(`tel:${e.no}`)} style={[styles.line, styles.small, CRAYON && plain]}>
-            {CRAYON ? <CrayonFrame stroke={C.borderStrong} radius={16} seed={Number(e.no)} grainOpacity={0} /> : null}
-            <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{e.no}</Text>
-            <Text style={{ fontSize: 14, color: C.muted }}>긴급 상황 · {e.label}</Text>
-          </Pressable>
-        ))}
+      <Call no="109" name="자살예방상담전화 109" desc="24시간 상담" tel="109" strong />
+      <Call no="1577-0199" name="정신건강위기상담전화 1577-0199" desc="24시간 상담" tel="15770199" />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Call no="112" name="112" desc="긴급 상황 · 경찰" tel="112" />
+        <Call no="119" name="119" desc="긴급 상황 · 구급" tel="119" />
       </View>
       <Text style={styles.note}>이번 상담은 여기서 끝나요. 같은 판의 역할극은 다시 이어지지 않아요.</Text>
     </Screen>
   );
 }
 
+// 바로 거는 전화 카드: 이름·설명 + 오른쪽 전화 버튼
+function Call({ name, desc, tel, strong }: { no: string; name: string; desc: string; tel: string; strong?: boolean }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`tel:${tel}`)} style={({ pressed }) => [styles.call, strong && styles.callStrong, pressed && { opacity: 0.8 }]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.callName}>{name}</Text>
+        <Text style={styles.callDesc}>{desc}</Text>
+      </View>
+      <View style={styles.phone}>
+        <Svg width={18} height={18} viewBox="0 0 24 24">
+          <Path d="M6.5 3.5h3l1.5 4-2 1.2a11 11 0 005.3 5.3l1.2-2 4 1.5v3a2 2 0 01-2.2 2A16 16 0 014.5 5.7a2 2 0 012-2.2z" stroke={C.onGlass} strokeWidth={2} fill="none" strokeLinejoin="round" />
+        </Svg>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  title: { fontSize: 25, fontFamily: HAND, fontWeight: 'normal', color: C.text },
-  body: { fontSize: 15, lineHeight: 25, color: '#C8D3DC' },
-  primaryLine: { minHeight: 64, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 16, backgroundColor: C.glass, justifyContent: 'center', gap: 2 },
-  line: { minHeight: 64, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 16, borderWidth: 1, borderColor: C.borderStrong, justifyContent: 'center', gap: 2 },
-  small: { flex: 1, minHeight: 56 },
-  note: { fontSize: 14, lineHeight: 21, color: C.muted },
+  call: { flex: 1, minHeight: 68, paddingVertical: 12, paddingLeft: 18, paddingRight: 12, borderRadius: 20, backgroundColor: C.panel, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  callStrong: { backgroundColor: C.panelOn },
+  callName: { fontSize: 16, fontWeight: '700', color: C.text },
+  callDesc: { fontSize: 13, color: C.muted },
+  phone: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.glass, alignItems: 'center', justifyContent: 'center' },
+  note: { fontSize: 13, lineHeight: 19, color: C.muted, textAlign: 'center' },
 });

@@ -6,15 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ATTITUDE_LABEL, errorMessage, game, GameError, isSessionGone, newRequestId, View as GameView } from '@/api/game';
 import { Bubble } from '@/components/bubble';
 import { PrimaryButton } from '@/components/buttons';
-import { CrayonFrame, crayonLine, plain } from '@/components/crayon';
 import { confirm } from '@/components/notify';
 import { RetryCard } from '@/components/retry';
 import { TypingBubble } from '@/components/waiting';
 import { guestImage } from '@/data/guests';
 import { useQuitGame } from '@/state/use-quit-game';
 import { useSession } from '@/state/session';
-import { C } from '@/theme/colors';
-import { CRAYON, HAND } from '@/theme/fonts';
+import { C, glow, primaryGradient } from '@/theme/colors';
+import { HAND } from '@/theme/fonts';
+
+const sky = require('../../assets/images/night-sky.jpg');
 
 type Pending = { input: { choiceId: string } | { text: string }; text: string, rid: string };
 
@@ -128,10 +129,13 @@ export default function TalkScreen() {
 
   return (
     <SafeAreaView style={styles.root}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+        <Image source={sky} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+      </View>
       <View style={styles.header}>
         {s.guestId ? (
           <View style={styles.avatar}>
-            <Image source={guestImage(s.guestId)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            <Image source={guestImage(s.guestId)} style={{ width: '100%', height: '125%' }} resizeMode="cover" />
           </View>
         ) : null}
       
@@ -140,13 +144,11 @@ export default function TalkScreen() {
           <Text style={styles.meta}>{waiting ? '대답하는 중...' : `상담 중 · ${turn.n}번째 대화`}</Text>
         </View>
 
-        <Pressable accessibilityRole='button' onPress={askFinish} style={[styles.pill, CRAYON && plain]}>
-          {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={crayonLine} strokeWidth={1.8} radius={22} seed={3} grainOpacity={0.1} grainTone="light" /> : null}
+        <Pressable accessibilityRole='button' onPress={askFinish} style={styles.pill}>
           <Text style={styles.pillText}>마무리</Text>
         </Pressable>
 
-        <Pressable accessibilityRole="button" onPress={quit} style={[styles.pill, CRAYON && plain]}>
-          {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={crayonLine} strokeWidth={1.8} radius={22} seed={8} grainOpacity={0.1} grainTone="light" /> : null}
+        <Pressable accessibilityRole="button" onPress={quit} style={styles.pill}>
           <Text style={styles.pillText}>그만하기</Text>
         </Pressable>
       </View>
@@ -159,7 +161,7 @@ export default function TalkScreen() {
               <Bubble from="guest" text={t.guest} seed={t.n * 2} />
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <Bubble from="me" text={t.player.text} highlight={t.highlighted} seed={t.n * 2 + 1} />
-                {t.highlighted ? <Text style={styles.remember}>거울이 기억할게요</Text> : null}
+                {t.highlighted ? <Text style={styles.remember}>✦ 거울이 기억할게요</Text> : null}
               </View>
             </View>
           ))}
@@ -190,8 +192,7 @@ export default function TalkScreen() {
               <>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                   {/* 안쪽 여백은 바깥 틀에 둔다. 여러 줄이 되어 스크롤돼도 글이 테두리 밖으로 나가지 않게 */}
-                  <View style={[styles.inputBox, CRAYON && plain]}>
-                    {CRAYON ? <CrayonFrame fill="rgba(234,244,255,0.06)" stroke="#CFE3F5" radius={22} seed={5} grainOpacity={0.05} grainTone="light" /> : null}
+                  <View style={styles.inputBox}>
                     <TextInput
                       value={draft}
                       onChangeText={(value) => setDraft(Array.from(value).slice(0, 300).join(''))}
@@ -210,8 +211,7 @@ export default function TalkScreen() {
                     onPress={sendText}
                     disabled={!canSend}
                     accessibilityState={{ disabled: !canSend }}
-                    style={[styles.send, CRAYON && plain, CRAYON && { boxShadow: '0 0 16px rgba(170,215,255,0.45)' }, !canSend && { opacity: 0.4 }]}>
-                    {CRAYON ? <CrayonFrame fill={C.glass} stroke={C.onGlass} radius={26} seed={9} grainOpacity={0.07} /> : null}
+                    style={[styles.send, !canSend && { opacity: 0.4 }]}>
                     <Text style={{ color: C.onGlass, fontSize: 18, fontWeight: '700' }}>→</Text>
                   </Pressable>
                 </View>
@@ -225,9 +225,8 @@ export default function TalkScreen() {
             ) : (
               <View style={{ gap: 8 }}>
                 {turn.choices.map((c) => (
-                  <Pressable key={c.id} accessibilityRole="button" onPress={() => pick(c)} style={[styles.choice, CRAYON && plain]}>
-                    {CRAYON ? <CrayonFrame fill="rgba(255,255,255,0.04)" stroke={crayonLine} strokeWidth={1.8} radius={24} seed={c.text.length} grainOpacity={0.08} grainTone="light" /> : null}
-                    {c.attitude ? <Text style={styles.choiceTag}>{ATTITUDE_LABEL[c.attitude]}</Text> : null}
+                  <Pressable key={c.id} accessibilityRole="button" onPress={() => pick(c)} style={({ pressed }) => [styles.choice, pressed && { opacity: 0.8 }]}>
+                    {c.attitude ? <View style={styles.choiceTag}><Text style={styles.choiceTagText}>{ATTITUDE_LABEL[c.attitude]}</Text></View> : null}
                     <Text style={styles.choiceText}>{c.text}</Text>
                   </Pressable>
                 ))}
@@ -244,21 +243,22 @@ export default function TalkScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  header: { height: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: C.line },
-  avatar: { width: 34, height: 44, borderRadius: 22, borderWidth: 2, borderColor: '#F2F8FF', backgroundColor: '#DCEBF8', overflow: 'hidden', boxShadow: '0 0 12px rgba(170,215,255,0.55)' },
-  name: { fontSize: 18, fontFamily: HAND, fontWeight: 'normal', color: C.text },
-  meta: { fontSize: 14, color: C.sub },
-  pill: { height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: C.borderStrong, justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: C.bg, overflow: 'hidden' },
+  header: { height: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#DCE1FF', overflow: 'hidden' },
+  name: { fontSize: 19, fontFamily: HAND, fontWeight: 'normal', color: C.text },
+  meta: { fontSize: 13, color: C.sub },
+  pill: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.panel, justifyContent: 'center' },
   pillText: { fontSize: 14, color: C.text },
-  textBtn: { minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  textBtn: { minHeight: 40, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 16, gap: 12 },
-  remember: { fontSize: 15, fontFamily: HAND, color: C.ice },
-  composer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: '#20262C', gap: 8 },
-  inputBox: { flex: 1, minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderWidth: 1.5, borderColor: '#CFE3F5', backgroundColor: 'rgba(234,244,255,0.06)' },
+  remember: { fontSize: 15, fontFamily: HAND, color: C.warm },
+  composer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, backgroundColor: 'rgba(31,35,59,0.88)', gap: 8 },
+  inputBox: { flex: 1, minHeight: 52, justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 26, borderWidth: 1.5, borderColor: 'rgba(191,200,255,0.45)', backgroundColor: 'rgba(191,200,255,0.08)' },
   input: { maxHeight: 100, padding: 0, color: C.text, fontSize: 15, lineHeight: 22 },
-  send: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.glass, alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 16px rgba(170,215,255,0.45)' },
-  choice: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, gap: 2, borderRadius: 24, borderWidth: 1, borderColor: C.borderStrong, justifyContent: 'center' },
-  choiceTag: { fontSize: 12, color: C.ice },
-  choiceText: { fontSize: 14, color: C.text },
+  send: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.glass, backgroundImage: primaryGradient, alignItems: 'center', justifyContent: 'center', boxShadow: glow.soft },
+  choice: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 11, gap: 5, borderRadius: 20, backgroundColor: C.panel, justifyContent: 'center' },
+  choiceTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: C.lilac },
+  choiceTagText: { fontSize: 11, fontWeight: '600', color: C.onGlass },
+  choiceText: { fontSize: 14.5, lineHeight: 21, color: C.text },
 });

@@ -13,7 +13,7 @@ export function ConsentNotice() {
   const items = useGameConfig().consent.items;
   return (
     <View style={[styles.card, CRAYON && plain]}>
-      {CRAYON ? <CrayonFrame fill="rgba(156,203,255,0.08)" stroke={C.ice} strokeWidth={1.6} radius={14} seed={5} grainOpacity={0.06} grainTone="light" /> : null}
+      {CRAYON ? <CrayonFrame fill={C.panel} radius={18} seed={5} grainOpacity={0.05} grainTone="light" /> : null}
       <Text style={styles.title}>이야기는 이렇게 쓰여요</Text>
       {items.map((it) => (
         <View key={it.id} style={styles.row}>
@@ -42,11 +42,11 @@ export function Check({ checked, onToggle, label }: { checked: boolean; onToggle
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.ice, backgroundColor: 'rgba(156,203,255,0.08)', gap: 6 },
-  title: { fontSize: 17, fontFamily: HAND, color: C.ice },
-  row: { flexDirection: 'row', gap: 10 },
-  label: { width: 84, fontSize: 14, lineHeight: 21, fontWeight: '700', color: C.ice },
-  value: { flex: 1, fontSize: 14, lineHeight: 21, color: C.text },
+  card: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 18, backgroundColor: C.panel, gap: 10 },
+  title: { fontSize: 19, fontFamily: HAND, color: C.ice },
+  row: { gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.line },
+  label: { fontSize: 13, lineHeight: 19, fontWeight: '700', color: C.lilac },
+  value: { fontSize: 14, lineHeight: 21, color: C.text },
   box: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: C.borderStrong, alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderColor: C.ice, backgroundColor: C.ice },
 });

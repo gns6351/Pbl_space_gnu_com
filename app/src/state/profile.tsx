@@ -11,6 +11,7 @@ export type Card = {
   text: string; // 거울이 돌려준 말 (사용자가 고친 최종본)
   advice?: string; // 손님에게 한 말 (원문, NFR-03). 예전에 저장한 카드에는 없다
   decision: string | null;
+  bookmarked?: boolean; // 보관함에서 책갈피를 눌러 북마크한 카드
 };
 
 export type Consent = {
@@ -37,6 +38,7 @@ type Ctx = {
   addCard: (card: Omit<Card, 'createdAt'>) => Promise<void>;
   removeCard: (id: string) => Promise<void>;
   clearCards: () => Promise<void>;
+  toggleBookmark: (id: string) => Promise<void>;
 };
 
 const ProfileContext = createContext<Ctx | null>(null);
@@ -105,6 +107,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         ? list : [{ ...card, createdAt: new Date().toISOString() }, ...list]),
       removeCard: (id) => updateCards((list) => list.filter((c) => c.id !== id)),
       clearCards: () => updateCards(() => []),
+      toggleBookmark: (id) => updateCards((list) => list.map((c) => (c.id === id ? { ...c, bookmarked: !c.bookmarked } : c))),
     }),
     [loaded, playerId, consent, version, cards, updateCards, saveConsent],
   );

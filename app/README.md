@@ -92,7 +92,7 @@ app/
 │   ├── state/        한 판 상태(session), 기기 저장(profile: 캐릭터·동의·카드)
 │   ├── data/         손님·플레이어 그림 목록
 │   └── theme/        색, 글꼴, 크레파스 스위치(CRAYON)
-└── assets/           손님 그림(guests), 질감(textures)
+└── assets/           손님 그림(guests, 8명), 아치형 거울 테두리(mirror), 밤하늘 배경·아이콘(images), 질감(textures)
 ```
 
 ## 기기에만 저장하는 것
