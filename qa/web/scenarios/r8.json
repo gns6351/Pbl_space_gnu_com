@@ -315,7 +315,7 @@
   "max": 800
  },
  {
-  "pw": "await page.getByRole('button',{name:'이 카드 삭제'}).locator('visible=true').first().click(); return 1",
+  "pw": "await page.getByRole('button',{name:'카드 열기'}).locator('visible=true').first().click(); await page.waitForTimeout(800); await page.getByRole('button',{name:'이 카드 삭제'}).locator('visible=true').first().click(); return 1",
   "label": "한 장 삭제",
   "wait": 1000,
   "max": 800

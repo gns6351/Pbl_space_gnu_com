@@ -121,6 +121,11 @@
   "shot": false
  },
  {
+  "pw": "await page.getByRole('button',{name:'카드 열기'}).locator('visible=true').first().click(); return 1",
+  "shot": false,
+  "wait": 800
+ },
+ {
   "dialog": "dismiss",
   "click": "삭제",
   "exact": true,
