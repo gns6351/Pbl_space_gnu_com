@@ -118,7 +118,10 @@ function Postcard({ card, index, selected, onOpen, onBookmark }: { card: Card; i
   return (
     <View style={[styles.postWrap, { transform: [{ rotate: `${TILT[index % TILT.length]}deg` }] }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="카드 열기" onPress={onOpen} style={[styles.post, selected && styles.postOn]}>
-        <Image source={POSTCARDS[h % POSTCARDS.length]} style={styles.postBg} resizeMode="cover" accessibilityIgnoresInvertColors />
+        {/* 배경은 패딩 없는 틀에 넣어 엽서를 꽉 채운다 (iOS는 패딩 안쪽 기준으로 100%를 계산한다) */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Image source={POSTCARDS[h % POSTCARDS.length]} style={styles.postBg} resizeMode="cover" accessibilityIgnoresInvertColors />
+        </View>
         <Text style={styles.postText} numberOfLines={4}>{card.text}</Text>
         <View style={styles.postMeta}>
           <Text style={styles.metaChip}>{formatDate(card.createdAt)}</Text>
@@ -192,7 +195,7 @@ const styles = StyleSheet.create({
   postWrap: { width: '47.5%' },
   post: { height: 158, borderRadius: 12, overflow: 'hidden', paddingTop: 18, paddingHorizontal: 12, paddingBottom: 10, justifyContent: 'space-between', backgroundColor: '#FFF8DA', boxShadow: '0 6px 14px rgba(0,0,0,0.28)' },
   postOn: { borderWidth: 3, borderColor: '#E8EBFF', boxShadow: glow.soft },
-  postBg: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  postBg: { width: '100%', height: '100%' },
   postText: { fontFamily: HAND, fontSize: 16, lineHeight: 21, color: INK, paddingRight: 16 },
   postMeta: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
   metaChip: { fontSize: 10.5, color: '#5A4F80', backgroundColor: 'rgba(255,250,232,0.85)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
