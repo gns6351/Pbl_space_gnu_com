@@ -46,7 +46,9 @@ else
   mkdir -p "$APP_DIR"; chown mirror:mirror "$APP_DIR"
   sudo -u mirror git clone --depth 1 "$REPO_URL" "$APP_DIR"
 fi
-(cd "$APP_DIR/ai-server" && sudo -u mirror npm ci --omit=dev --no-audit --no-fund)
+export npm_config_cache=/var/cache/mirror-npm
+install -d -o mirror -g mirror "$npm_config_cache"
+(cd "$APP_DIR/ai-server" && sudo -u mirror --preserve-env=npm_config_cache npm ci --omit=dev --no-audit --no-fund)
 install -d -o mirror -g mirror -m 700 "$DATA_DIR"
 
 say "5/7 설정 파일 (${ENV_DIR}/env)"
@@ -79,14 +81,9 @@ systemctl daemon-reload
 systemctl enable --now mirror-ai >/dev/null 2>&1
 systemctl restart mirror-ai
 
-say "7/7 Caddy (80/443 → 서버 3000)"
-if [ -n "$DOMAIN" ]; then
-  sed "s/__DOMAIN__/${DOMAIN}/" "$HERE/Caddyfile.domain" > /etc/caddy/Caddyfile
-else
-  cp "$HERE/Caddyfile.ip" /etc/caddy/Caddyfile
-fi
+say "7/7 Caddy (80/443 → 서버 3000, 웹 앱)"
 systemctl enable caddy >/dev/null 2>&1
-systemctl reload caddy 2>/dev/null || systemctl restart caddy
+if [ -n "$DOMAIN" ]; then bash "$HERE/caddy-config.sh" "$DOMAIN"; else bash "$HERE/caddy-config.sh" ":80"; fi
 
 say "확인"
 for i in $(seq 1 15); do curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1 && break; sleep 1; done
@@ -101,3 +98,4 @@ else
   echo "(브라우저로 http://${IP}/health 가 열리면 성공)"
 fi
 echo "로그 보기: sudo journalctl -u mirror-ai -f"
+echo "웹 앱도 열려면: sudo bash /opt/mirror/deploy/gcp/web.sh"

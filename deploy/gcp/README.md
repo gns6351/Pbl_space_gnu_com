@@ -1,11 +1,13 @@
 # Google Cloud e2-micro에 AI 서버 올리기 (무료 등급)
 
 e2-micro VM 한 대(무료 등급)에 `ai-server`를 올리고, 앞에 Caddy를 두어 80/443으로 받는다.
+원하면 Expo 앱의 웹 버전도 같은 주소에 올려 브라우저에서 바로 할 수 있다(4-1).
 서버는 메모리와 파일(`/var/lib/mirror-ai`)에 상담을 저장하므로 **VM 한 대를 계속 켜 두는 방식**이 맞다.
 
 ```
-휴대폰 앱 ──http(s)──▶ Caddy :80/:443 ──▶ node ai-server 127.0.0.1:3000 ──▶ Gemini API
-                                          └ /var/lib/mirror-ai (상담·카드 보관)
+휴대폰 앱 ─────┐
+               ├─http(s)─▶ Caddy :80/:443 ─ /api/*·/health ─▶ node ai-server 127.0.0.1:3000 ──▶ Gemini API
+브라우저 ──────┘                    └ 나머지 ─▶ 웹 앱 파일 /var/www/mirror-web      └ /var/lib/mirror-ai (상담·카드 보관)
 ```
 
 ## 0. 미리 알아 둘 것
@@ -84,6 +86,20 @@ IP가 바뀔 것에 대비해 DuckDNS 자동 갱신을 걸어 두려면 (토큰�
 - 앱 **설정 → 서버 주소**에 `https://mirror-counsel.duckdns.org` 또는 `http://<외부 IP>` 입력 (**`http://`나 `https://`를 꼭 붙인다**. 안 붙이면 앱이 `:3000`을 덧붙인다).
 - 아예 앱에 박아 빌드하려면 `EXPO_PUBLIC_API_URL=https://mirror-counsel.duckdns.org/api/game`.
 
+## 4-1. (선택) Expo 웹 앱도 같은 서버에 올리기
+
+설치 없이 브라우저로 하게 하려면 VM에서 한 줄 실행한다. 처음엔 앱 패키지 설치 때문에 3~10분 걸린다.
+
+```bash
+sudo bash /opt/mirror/deploy/gcp/web.sh
+```
+
+- 끝나면 `https://mirror-counsel.duckdns.org`(또는 `http://<외부 IP>`)를 열면 첫 화면이 나온다. 휴대폰 브라우저에서도 된다.
+- 웹 앱은 같은 주소의 `/api/game`을 부르고 Caddy가 AI 서버로 넘기므로 서버 주소 설정이 필요 없다.
+- 한 번 만들면 `update.sh`가 업데이트할 때마다 웹도 다시 빌드한다.
+- 빌드는 `app/app.config.js`의 `MIRROR_WEB_SPA=1`로 웹 출력을 정적 한 페이지(single)로 바꿔 만든다(개발용 `npm run web`은 그대로 Expo 서버 방식).
+- 웹은 카드가 그 브라우저(localStorage)에 저장된다. 다른 기기·브라우저로 옮겨지지 않는다.
+
 ## 5. 운영
 
 | 하려는 것 | 명령 |
@@ -91,7 +107,8 @@ IP가 바뀔 것에 대비해 DuckDNS 자동 갱신을 걸어 두려면 (토큰�
 | 상태 보기 | `sudo systemctl status mirror-ai` |
 | 실시간 로그 | `sudo journalctl -u mirror-ai -f` |
 | 재시작 | `sudo systemctl restart mirror-ai` |
-| main 최신 코드로 업데이트 | `sudo bash /opt/mirror/deploy/gcp/update.sh` |
+| main 최신 코드로 업데이트 (웹 앱이 있으면 웹도) | `sudo bash /opt/mirror/deploy/gcp/update.sh` |
+| 웹 앱 처음 만들기·다시 빌드 | `sudo bash /opt/mirror/deploy/gcp/web.sh` |
 | 키·설정 바꾸기 | `sudo nano /etc/mirror-ai/env` 후 재시작 |
 | 보관 데이터 위치 | `/var/lib/mirror-ai` (상담·카드·호출 로그) |
 
@@ -114,5 +131,6 @@ IP가 바뀔 것에 대비해 DuckDNS 자동 갱신을 걸어 두려면 (토큰�
 | `/health`가 안 열림 | VM 방화벽에서 HTTP/HTTPS 허용이 체크됐는지 (VM 수정 → 네트워킹) · `sudo systemctl status caddy mirror-ai` |
 | `"llmMode":"mock"` | 키가 비었음 → `/etc/mirror-ai/env` 확인 후 재시작 |
 | HTTPS 인증서 실패 | DuckDNS IP가 VM 외부 IP와 같은지, 80·443이 열려 있는지 · `sudo journalctl -u caddy -n 50` |
+| 웹 주소를 열면 빈 화면·404 | `ls /var/www/mirror-web/index.html`이 있는지, 없으면 `web.sh` 실행 · 브라우저 새로고침 |
 | npm 설치 중 멈춤 | 메모리 부족 → `swapon --show`에 /swapfile이 있는지 보고 `setup.sh` 다시 실행 |
 | 앱에서 "서버에 연결할 수 없어요" | 서버 주소에 `http://`/`https://`를 붙였는지, 브라우저로 `<주소>/health`가 열리는지 |

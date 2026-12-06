@@ -20,7 +20,7 @@ npm ci
 npm run web
 ```
 
-Expo가 출력한 웹 주소에서 상담을 시작합니다. 웹 앱은 같은 주소의 `/api/game`을 호출하고, Expo 서버가 기본값인 `http://127.0.0.1:3000`의 AI 서버에 전달합니다. AI 서버가 다른 포트로 시작하거나 따로 배포되어 있으면 `app/.env`에 `MIRROR_API_ORIGIN=http://127.0.0.1:8080`처럼 **서버 주소만** 넣고 Expo를 다시 실행합니다. 웹을 배포할 때도 Expo API 라우트를 실행하는 서버가 필요합니다.
+Expo가 출력한 웹 주소에서 상담을 시작합니다. 웹 앱은 같은 주소의 `/api/game`을 호출하고, Expo 서버가 기본값인 `http://127.0.0.1:3000`의 AI 서버에 전달합니다. AI 서버가 다른 포트로 시작하거나 따로 배포되어 있으면 `app/.env`에 `MIRROR_API_ORIGIN=http://127.0.0.1:8080`처럼 **서버 주소만** 넣고 Expo를 다시 실행합니다. 웹을 서버에 올릴 때는 `deploy/gcp/web.sh`가 정적 한 페이지로 빌드하고(`MIRROR_WEB_SPA=1`, `app.config.js`), Caddy가 `/api/game`을 AI 서버로 넘깁니다(`deploy/gcp/README.md` 4-1).
 
 ## Android에서 실행
 
