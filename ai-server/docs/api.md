@@ -86,6 +86,7 @@ Android 앱(React Native·Expo)이 부르는 서버 API입니다. 서버 실행 
 | 409 | `REROLL_USED` | 다시 만들기 버튼 숨김 |
 | 503 | `AI_RETRY` (`retryable: true`) | 입력한 내용을 그대로 두고 "다시 시도" 버튼. 상태는 바뀌지 않았음(FR-12). 상담 턴과 거울 장면 모두 해당 |
 | 404 | `NOT_FOUND` | 새 판 시작 |
+| 429 | `RATE_LIMITED` | `POST /sessions`만. 공개 서버에서 `SESSIONS_PER_IP_PER_HOUR`를 넘음. 서버 메시지("잠시 뒤에 다시 시작해 주세요")를 보여 줌 |
 
 같은 `requestId`로 다시 보내면 저장된 결과를 그대로 돌려주고 `replayed: true`가 붙습니다. 실패한 요청은 저장하지 않아 같은 `requestId`로 다시 시도할 수 있습니다.
 

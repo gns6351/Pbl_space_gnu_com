@@ -1,0 +1,6 @@
+# 도메인(예: 내이름.duckdns.org)으로 받기. Caddy가 HTTPS 인증서를 자동으로 받고 갱신한다.
+# 앱 서버 주소: https://__DOMAIN__
+__DOMAIN__ {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}

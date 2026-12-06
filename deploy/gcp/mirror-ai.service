@@ -1,0 +1,24 @@
+[Unit]
+Description=거울상담소 AI 서버
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mirror
+Group=mirror
+WorkingDirectory=/opt/mirror/ai-server
+EnvironmentFile=/etc/mirror-ai/env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=3
+# 메모리 1GB VM: 서버가 너무 커지면 재시작되게
+MemoryMax=600M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/mirror-ai
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,7 @@ export function createApp(overrides = {}, deps = {}) {
 
   const app = express();
   app.disable('x-powered-by');
+  if (settings.trustProxy) app.set('trust proxy', settings.trustProxy);
   app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
     next();
@@ -23,6 +24,9 @@ export function createApp(overrides = {}, deps = {}) {
   });
 
   app.get('/health', (req, res) => res.json({ ok: true, llmMode: settings.llmMode }));
+
+  // 공개 서버: IP당 한 시간 상담 시작 수 제한 (SESSIONS_PER_IP_PER_HOUR, 0이면 끔)
+  if (settings.sessionsPerIpPerHour > 0) app.post('/api/game/sessions', sessionLimiter(settings.sessionsPerIpPerHour));
 
   const gameRouter = createGameRouter({ settings, llm });
   app.use('/api/game', gameRouter);
@@ -37,4 +41,23 @@ export function createApp(overrides = {}, deps = {}) {
 
   app.locals.game = { settings, llm, store: gameRouter.locals.store };
   return app;
+}
+
+// IP별로 최근 한 시간의 상담 시작 시각을 기억하고, 한도를 넘으면 429로 거절한다(메모리만 사용, 재시작하면 초기화)
+export function sessionLimiter(perHour, now = () => Date.now()) {
+  const HOUR = 60 * 60 * 1000;
+  const hits = new Map();
+  return (req, res, next) => {
+    const t = now();
+    const key = req.ip || 'unknown';
+    const recent = (hits.get(key) || []).filter((x) => t - x < HOUR);
+    if (recent.length >= perHour) {
+      hits.set(key, recent);
+      return res.status(429).json({ error: '짧은 시간에 상담을 너무 많이 시작했어요. 잠시 뒤에 다시 시작해 주세요.', code: 'RATE_LIMITED' });
+    }
+    recent.push(t);
+    hits.set(key, recent);
+    if (hits.size > 10000) for (const [k, v] of hits) if (!v.some((x) => t - x < HOUR)) hits.delete(k);
+    next();
+  };
 }

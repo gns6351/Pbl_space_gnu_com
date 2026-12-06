@@ -879,3 +879,18 @@ test('FR-03: 손님 이름은 서버가 이름 후보에서 골라 프롬프트(
     assert.equal(asked.length, 10);
   } finally { await t.close(); }
 });
+test('공개 서버: IP당 한 시간 상담 시작 수를 넘으면 429, 설정하지 않으면 제한 없음', async () => {
+  const t = await boot({ sessionsPerIpPerHour: 2 });
+  try {
+    const start = () => t.post('/api/game/sessions', { requestId: rid(), playerId: P, consent: true, store: false });
+    assert.equal((await start()).status, 201);
+    assert.equal((await start()).status, 201);
+    const r = await start();
+    assert.equal(r.status, 429);
+    assert.equal(r.body.code, 'RATE_LIMITED');
+  } finally { await t.close(); }
+  const u = await boot();
+  try {
+    for (let i = 0; i < 5; i += 1) assert.equal((await u.post('/api/game/sessions', { requestId: rid(), playerId: P, consent: true, store: false })).status, 201);
+  } finally { await u.close(); }
+});

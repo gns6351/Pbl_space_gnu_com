@@ -38,6 +38,10 @@ export function loadSettings(overrides = {}) {
     gameMirrorTimeoutMs: Number(env.GAME_MIRROR_TIMEOUT_MS || 5000),
     gamePromptVersion: env.GAME_PROMPT_VERSION || 'v3',
     llmModeEnv: oneOf(env.LLM_MODE, ['live', 'mock'], ''),
+    // 공개 서버용: IP 하나가 한 시간에 시작할 수 있는 상담 수(0이면 제한 없음). 남이 반복 호출해 AI 요금이 나가는 것을 막는다
+    sessionsPerIpPerHour: Number(env.SESSIONS_PER_IP_PER_HOUR || 0),
+    // 앞단 프록시(Caddy 등)가 있으면 'loopback'처럼 적어 실제 접속 IP를 쓴다(Express trust proxy)
+    trustProxy: env.TRUST_PROXY || '',
     ...overrides,
   };
   // 호출 종류별 모델
