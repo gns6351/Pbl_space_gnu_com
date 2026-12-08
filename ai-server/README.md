@@ -83,4 +83,4 @@ ai-server/
 
 - 보관 기간 30일(`content/game.json`의 `consent.retention_days`)은 임시값입니다.
 - 손님 카드의 "핵심 갈등 유지"(FR-03)는 제작자 2인 판정이 필요합니다. `npm run sim` 결과의 `guests.csv`에 판정 칸이 있습니다.
-- Android 실기기 확인(NFR-07)은 앱이 나온 뒤에 합니다. 휴리스틱 평가(NFR-06)는 닐슨 10원칙 체크리스트로 실시했습니다.
+- Android 실기기 확인(NFR-07)과 휴리스틱 평가(NFR-06, 닐슨 10원칙 체크리스트)는 실시했습니다.
