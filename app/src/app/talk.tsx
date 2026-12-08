@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
-import { ComponentRef, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
+import { Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ATTITUDE_LABEL, errorMessage, game, GameError, isSessionGone, newRequestId, View as GameView } from '@/api/game';
@@ -32,6 +32,11 @@ export default function TalkScreen() {
   const [gone, setGone] = useState(false); // 서버에 이 판이 없으면 처음부터 다시
   const endRid = useRef(newRequestId()).current; // 마무리를 다시 시도할 때 같은 요청 번호 (FR-12)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 입력창을 눌러 키보드가 올라오면 마지막 대화가 보이게 아래로 내린다
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50));
+    return () => sub.remove();
+  }, []);
 
   const v = s.game;
   if (!v || !v.turn) return <Redirect href="/" />;
@@ -153,7 +158,9 @@ export default function TalkScreen() {
         </Pressable>
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 키보드가 올라오면 입력창과 선택지가 키보드 위로 올라가고 대화 목록은 그만큼 줄어든다.
+          Android도 화면 끝까지 그리는 방식(edge-to-edge)이라 창이 저절로 줄지 않아서 padding을 쓴다. 웹은 브라우저가 맞춘다 */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <ScrollView ref={scroll} contentContainerStyle={styles.list} onContentSizeChange={scrollDown}>
           {/* 지난 대화 */}
           {(v.transcript ?? []).map((t) => (

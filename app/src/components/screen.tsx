@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TabBar } from '@/components/tab-bar';
@@ -43,10 +43,13 @@ export function Screen({ step, action = '그만하기', onAction, footer, childr
             ) : null}
           </View>
         ) : null}
-        <ScrollView contentContainerStyle={[styles.content, !(step || action) && { paddingTop: 28 }]} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {/* 입력창을 누르면 아래 버튼(손님 맞이하기 등)까지 키보드 위로 올린다. 웹은 브라우저가 맞춘다 */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+          <ScrollView contentContainerStyle={[styles.content, !(step || action) && { paddingTop: 28 }]} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
+        </KeyboardAvoidingView>
       </SafeAreaView>
       {tab ? (
         <SafeAreaView edges={['bottom']} style={{ backgroundColor: 'rgba(31,35,59,0.94)' }}>
